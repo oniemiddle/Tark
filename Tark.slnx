@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/Apps/" >
+    <Project Path="src/Tark.Desktop/Tark.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+  <Project Path="src/Tark/Tark.csproj" />
+  <Project Path="src/Tark.Domain/Tark.Domain.csproj" />
+  <Project Path="src/Tark.Infrastructure/Tark.Infrastructure.csproj" />
+  <Project Path="src/Tark.Application/Tark.Application.csproj" />
+</Solution>
