@@ -1,8 +1,8 @@
-using Avalonia.Controls;
+using TKCode.Arc;
 
 namespace Tark.Views;
 
-public partial class MainWindow : Window
+public partial class MainWindow : ArcWindow
 {
     public MainWindow()
     {

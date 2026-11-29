@@ -4,6 +4,7 @@
     <Nullable>enable</Nullable>
     <IsAotCompatible>true</IsAotCompatible>
     <LangVersion>latest</LangVersion>
+    <StaticViewLocatorAdditionalViewBaseTypes>Avalonia.Controls.Page</StaticViewLocatorAdditionalViewBaseTypes>
   </PropertyGroup>
   
   <ItemGroup>
@@ -12,7 +13,6 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia" />
-    <PackageReference Include="Avalonia.Themes.Fluent2" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Mediator.SourceGenerator" PrivateAssets="all">
@@ -20,9 +20,18 @@
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+    <PackageReference Include="TKCode.Arc.Icons.Lucide" />
+    <PackageReference Include="TKCode.Arc.Fonts" />
+    <PackageReference Include="TKCode.Arc" />
+    <PackageReference Include="TKCode.Arc.Themes.Corners" />
+    <PackageReference Include="TKCode.Arc.Blocks" />
+    <PackageReference Include="StaticViewLocator" PrivateAssets="all">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Tark.Application\Tark.Application.csproj" />
     <ProjectReference Include="..\Tark.Infrastructure\Tark.Infrastructure.csproj" />
   </ItemGroup>
+  
 </Project>

@@ -1,6 +1,6 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Mediator;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -9,12 +9,12 @@ using Tark.Infrastructure;
 using Tark.ViewModels;
 using Tark.Views;
 
-[assembly: MediatorOptions(ServiceLifetime = ServiceLifetime.Scoped)]
-
 namespace Tark;
 
 public partial class App : Avalonia.Application
 {
+    private IHost? _host;
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -26,13 +26,16 @@ public partial class App : Avalonia.Application
         {
             var builder = Host.CreateApplicationBuilder(desktop.Args);
 
+            builder.Services.AddMediator();
             builder.Services.AddApplicationDependencies();
             builder.Services.AddInfrastructureDependencies(builder.Configuration);
-            builder.Services.AddMediator();
+            builder.Services.AddTarkDendencies();
+
+            _host = builder.Build();
 
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainViewModel()
+                DataContext = new MainViewModel(_host.Services)
             };
         }
         else

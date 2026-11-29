@@ -9,6 +9,7 @@
         <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
         <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
         <PackageVersion Include="Avalonia.Browser" Version="$(AvaloniaVersion)" />
+        <PackageVersion Include="Avalonia.Themes.Simple" Version="12.2.0" />
 
         <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
@@ -21,5 +22,11 @@
         <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
         <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
         <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
+        <PackageVersion Include="StaticViewLocator" Version="0.8.0" />
+        <PackageVersion Include="TKCode.Arc" Version="1.3.1" />
+        <PackageVersion Include="TKCode.Arc.Blocks" Version="1.3.1" />
+        <PackageVersion Include="TKCode.Arc.Fonts" Version="1.3.1" />
+        <PackageVersion Include="TKCode.Arc.Icons.Lucide" Version="1.3.1" />
+        <PackageVersion Include="TKCode.Arc.Themes.Corners" Version="1.3.1" />
     </ItemGroup>
 </Project>

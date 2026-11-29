@@ -3,16 +3,79 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Tark.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="450"
              x:Class="Tark.Views.MainView"
              x:DataType="vm:MainViewModel">
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
-
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+  <UserControl.Styles>
+    <Style Selector="arc|Sidebar :is(Control).rail-fade">
+      <Setter Property="Opacity"
+              Value="1" />
+    </Style>
+    <Style Selector="arc|Sidebar:collapsed :is(Control).rail-fade">
+      <Setter Property="Opacity"
+              Value="0" />
+    </Style>
+    <Style Selector="arc|Sidebar:motion-full :is(Control).rail-fade">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity"
+                            Duration="0:0:0.16" />
+        </Transitions>
+      </Setter>
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <arc:Sidebar DockPanel.Dock="Left"
+                 SelectedKey="{Binding PageKey}"
+                 x:Name="Nav"
+                 IsFilterVisible="True">
+      <arc:Sidebar.Header>
+        <StackPanel Orientation="Horizontal"
+                    Spacing="10"
+                    Margin="6,0,0,0">
+          <Border Width="28"
+                  Height="28"
+                  CornerRadius="8"
+                  Background="{arc:ArcDesignTokenResource Foreground}">
+            <lucide:LucideIcon Kind="LayoutDashboard"
+                               Size="14"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{arc:ArcDesignTokenResource Background}" />
+          </Border>
+          <TextBlock Classes="rail-fade"
+                     Text="ArcApp2"
+                     VerticalAlignment="Center"
+                     FontWeight="Medium"
+                     Foreground="{arc:ArcDesignTokenResource Foreground}" />
+        </StackPanel>
+      </arc:Sidebar.Header>
+      <arc:SidebarSection>
+        <arc:SidebarItem Key="home"
+                         Label="首页"
+                         Icon="{x:Static arc:ArcIcons.House}" />
+        <arc:SidebarItem Key="inbox"
+                         Label="收件箱"
+                         Icon="{x:Static arc:ArcIcons.Inbox}"
+                         Badge="4" />
+      </arc:SidebarSection>
+      <arc:SidebarSection Header="工作区">
+        <arc:SidebarItem Key="projects"
+                         Label="项目"
+                         Icon="{x:Static arc:ArcIcons.Folder}"
+                         IsExpanded="True">
+          <arc:SidebarItem Key="projects/atlas"
+                           Label="Atlas" />
+          <arc:SidebarItem Key="projects/beacon"
+                           Label="Beacon" />
+        </arc:SidebarItem>
+      </arc:SidebarSection>
+    </arc:Sidebar>
+    <ContentControl Content="{Binding Page}"
+                    RenderTransform="{Binding #Nav.PageShift}" />
+  </DockPanel>
 </UserControl>

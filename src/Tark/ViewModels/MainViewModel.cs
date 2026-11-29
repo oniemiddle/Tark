@@ -1,9 +1,14 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Tark.ViewModels;
 
-public partial class MainViewModel : ViewModelBase
+public partial class MainViewModel(IServiceProvider service) : ViewModelBase
 {
     [ObservableProperty]
-    public partial string Greeting { get; set; } = "Welcome to Avalonia!";
+    [NotifyPropertyChangedFor(nameof(Page))]
+    public partial string PageKey { get; set; } = "home";
+
+    public ViewModelBase Page => service.GetRequiredKeyedService<ViewModelBase>(PageKey);
 }

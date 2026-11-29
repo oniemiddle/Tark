@@ -1,5 +1,6 @@
-﻿using System;
 using Avalonia;
+
+using TKCode.Arc.Fonts;
 
 namespace Tark.Desktop;
 
@@ -17,5 +18,7 @@ sealed class Program
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
+            .WithArcFonts()
+            .UseArcApp()
             .LogToTrace();
 }
