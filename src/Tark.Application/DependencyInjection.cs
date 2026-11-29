@@ -1,8 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-using Tark.Application.Interfaces.Services;
 using Tark.Application.Mappings;
-using Tark.Application.Services;
 
 namespace Tark.Application;
 
@@ -12,7 +10,11 @@ public static class DependencyInjection
         this IServiceCollection services)
     {
         services.AddSingleton<ProjectMapper>();
-        services.AddScoped<IProjectService, ProjectService>();
+        services.AddSingleton<MilestoneMapper>();
+        services.AddSingleton<PhaseMapper>();
+        services.AddSingleton<TaskItemMapper>();
+        services.AddSingleton<RiskMapper>();
+        services.AddSingleton<IssueMapper>();
         return services;
     }
 }
