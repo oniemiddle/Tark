@@ -1,10 +1,12 @@
+using Tark.Domain.ValueObjects;
+
 namespace Tark.Domain.Entities;
 
-public sealed class TaskItem
+public sealed partial class TaskItem
 {
     private readonly List<SubTask> _subTasks = [];
 
-    private readonly HashSet<Guid> _predecessorIds = [];
+    private readonly HashSet<TaskItem> _predecessors = [];
 
     public Guid Id { get; private set; }
 
@@ -14,16 +16,18 @@ public sealed class TaskItem
 
     public string? Description { get; private set; }
 
-    public DateTimeOffset? PlannedStart { get; private set; }
+    public PlannedPeriod? PlannedPeriod { get; private set; }
 
-    public DateTimeOffset? PlannedEnd { get; private set; }
+    public DateTimeOffset? PlannedStart => PlannedPeriod?.Start;
+
+    public DateTimeOffset? PlannedEnd => PlannedPeriod?.End;
 
     public DateTimeOffset? ActualStart { get; private set; }
 
     public DateTimeOffset? ActualCompletion { get; private set; }
 
     public IReadOnlyCollection<Guid> PredecessorIds =>
-        _predecessorIds;
+        _predecessors.Select(x => x.Id).ToArray();
 
     public int SubTaskCount => _subTasks.Count;
 
@@ -66,16 +70,9 @@ public sealed class TaskItem
         DateTimeOffset? start,
         DateTimeOffset? end)
     {
-        if (start.HasValue &&
-            end.HasValue &&
-            start > end)
-        {
-            throw new ArgumentException(
-                "Planned start cannot be later than planned end.");
-        }
-
-        PlannedStart = start;
-        PlannedEnd = end;
+        PlannedPeriod = start.HasValue || end.HasValue
+            ? new PlannedPeriod(start, end)
+            : null;
     }
 
     public void Start()
@@ -122,19 +119,14 @@ public sealed class TaskItem
             throw new InvalidOperationException(
                 "A task cannot depend on itself.");
 
-        if (predecessor.PhaseId != PhaseId)
-            throw new InvalidOperationException(
-                "Task dependencies must belong to the same project.");
-
-        _predecessorIds.Add(predecessor.Id);
+        if (!_predecessors.Any(x => x.Id == predecessor.Id))
+            _predecessors.Add(predecessor);
     }
 
     public void RemovePredecessor(Guid predecessorId)
     {
-        _predecessorIds.Remove(predecessorId);
+        _predecessors.RemoveWhere(x => x.Id == predecessorId);
     }
-
-    // Private SubTask management.
 
     public Guid AddSubTask(string name)
     {
@@ -176,29 +168,4 @@ public sealed class TaskItem
         return name.Trim();
     }
 
-    // Not an independent domain entity.
-    private sealed class SubTask
-    {
-        public Guid Id { get; } = Guid.NewGuid();
-
-        public string Name { get; private set; }
-
-        public bool IsCompleted { get; private set; }
-
-        public SubTask(string name)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(name);
-            Name = name.Trim();
-        }
-
-        public void Complete()
-        {
-            IsCompleted = true;
-        }
-
-        public void Reopen()
-        {
-            IsCompleted = false;
-        }
-    }
 }

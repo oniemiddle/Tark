@@ -4,13 +4,15 @@ public sealed class Phase
 {
     public Guid Id { get; private set; }
 
-    public Guid? MilestoneId { get; private set; }
+    public Guid MilestoneId { get; private set; }
 
     public string Name { get; private set; }
 
     public string? Description { get; private set; }
 
     public TimeSpan? PlannedEffort { get; private set; }
+
+    public bool IsSystemGenerated { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -21,7 +23,7 @@ public sealed class Phase
 
     public Phase(
         string name,
-        Guid? milestoneId = null,
+        Guid milestoneId,
         string? description = null)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(
@@ -32,6 +34,15 @@ public sealed class Phase
         Name = NormalizeName(name);
         Description = description;
         CreatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public static Phase CreateSystemDefault(Guid milestoneId)
+    {
+        var phase = new Phase("General", milestoneId)
+        {
+            IsSystemGenerated = true
+        };
+        return phase;
     }
 
     public void Rename(string name)
@@ -52,12 +63,10 @@ public sealed class Phase
         PlannedEffort = effort;
     }
 
-    public void AssignToMilestone(Guid? milestoneId)
+    public void AssignToMilestone(Guid milestoneId)
     {
-        if (milestoneId == Guid.Empty)
-            throw new ArgumentException(
-                "Milestone ID cannot be empty.",
-                nameof(milestoneId));
+        ArgumentOutOfRangeException.ThrowIfEqual(
+            milestoneId, Guid.Empty);
 
         MilestoneId = milestoneId;
     }

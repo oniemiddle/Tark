@@ -12,6 +12,8 @@ public sealed class Milestone
 
     public DateTimeOffset? Deadline { get; private set; }
 
+    public bool IsSystemGenerated { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     private Milestone()
@@ -32,6 +34,15 @@ public sealed class Milestone
         Name = NormalizeName(name);
         Description = description;
         CreatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public static Milestone CreateSystemDefault(Guid projectId)
+    {
+        var milestone = new Milestone(projectId, "General")
+        {
+            IsSystemGenerated = true
+        };
+        return milestone;
     }
 
     public void Rename(string name)

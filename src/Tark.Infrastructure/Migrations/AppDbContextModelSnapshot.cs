@@ -15,12 +15,108 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129011450_AddProject";
+    public override string LastMigrationId => "20261129034329_AddPlanningEntities";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+
+        modelBuilder.Entity("Tark.Domain.Entities.Issue", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId");
+
+                b.ToTable("Issues");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Milestone", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("Deadline")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsSystemGenerated")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId")
+                    .IsUnique()
+                    .HasDatabaseName("IX_Milestones_ProjectId_SystemGenerated")
+                    .HasFilter("\"IsSystemGenerated\" = 1");
+
+                b.ToTable("Milestones");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Phase", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsSystemGenerated")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("MilestoneId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<TimeSpan?>("PlannedEffort")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MilestoneId")
+                    .IsUnique()
+                    .HasDatabaseName("IX_Phases_MilestoneId_SystemGenerated")
+                    .HasFilter("\"IsSystemGenerated\" = 1");
+
+                b.ToTable("Phases");
+            });
 
         modelBuilder.Entity("Tark.Domain.Entities.Project", b =>
             {
@@ -53,6 +149,188 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Projects");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Risk", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId");
+
+                b.ToTable("Risks");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.TaskItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("ActualCompletion")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("ActualStart")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("PhaseId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PhaseId");
+
+                b.ToTable("TaskItems");
+            });
+
+        modelBuilder.Entity("TaskItemPredecessor", b =>
+            {
+                b.Property<Guid>("TaskItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("PredecessorId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("TaskItemId", "PredecessorId");
+
+                b.HasIndex("PredecessorId");
+
+                b.ToTable("TaskItemPredecessors");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Issue", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Milestone", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Phase", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Milestone", null)
+                    .WithMany()
+                    .HasForeignKey("MilestoneId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Risk", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.TaskItem", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Phase", null)
+                    .WithMany()
+                    .HasForeignKey("PhaseId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.OwnsMany("Tark.Domain.Entities.TaskItem+SubTask", "_subTasks", b1 =>
+                    {
+                        b1.Property<Guid>("TaskItemId")
+                            .HasColumnType("TEXT");
+
+                        b1.Property<Guid>("Id")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("TEXT");
+
+                        b1.Property<bool>("IsCompleted")
+                            .HasColumnType("INTEGER");
+
+                        b1.Property<string>("Name")
+                            .IsRequired()
+                            .HasColumnType("TEXT");
+
+                        b1.HasKey("TaskItemId", "Id");
+
+                        b1.ToTable("TaskSubTasks");
+
+                        b1.WithOwner()
+                            .HasForeignKey("TaskItemId");
+                    });
+
+                b.OwnsOne("Tark.Domain.ValueObjects.PlannedPeriod", "PlannedPeriod", b1 =>
+                    {
+                        b1.Property<Guid>("TaskItemId")
+                            .HasColumnType("TEXT");
+
+                        b1.Property<DateTimeOffset?>("End")
+                            .HasColumnType("TEXT")
+                            .HasColumnName("PlannedEnd");
+
+                        b1.Property<DateTimeOffset?>("Start")
+                            .HasColumnType("TEXT")
+                            .HasColumnName("PlannedStart");
+
+                        b1.HasKey("TaskItemId");
+
+                        b1.ToTable("TaskItems");
+
+                        b1.WithOwner()
+                            .HasForeignKey("TaskItemId");
+                    });
+
+                b.Navigation("PlannedPeriod");
+
+                b.Navigation("_subTasks");
+            });
+
+        modelBuilder.Entity("TaskItemPredecessor", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.TaskItem", null)
+                    .WithMany()
+                    .HasForeignKey("PredecessorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Tark.Domain.Entities.TaskItem", null)
+                    .WithMany()
+                    .HasForeignKey("TaskItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 #pragma warning restore 612, 618
     }
