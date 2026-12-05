@@ -1,14 +1,18 @@
 # Tark
 
-Tark 是一个使用 .NET 和 Avalonia 构建的项目与任务管理桌面应用。当前仓库重点搭建领域模型、Application 用例和 SQLite 持久化结构；桌面 UI 仍是 Avalonia 起始页面，完整的项目管理交互尚未接入。
+Tark 是一个使用 .NET 和 Avalonia 构建的项目与任务管理桌面应用。领域模型、Application 用例和 SQLite 持久化基础已建立；桌面端已接入基于 TKCode.Arc 的导航壳与首页，但项目、任务、风险和问题管理界面尚未与用例连接。
 
 ## 技术栈
 
 - .NET 11
-- Avalonia 12
+- Avalonia 12 + TKCode.Arc（控件、Blocks、主题与图标）
 - Entity Framework Core 11 + SQLite
 - Mediator Source Generator：按请求类型分发 Query 和 Command
 - Mapperly：编译期生成 DTO 与领域实体映射
+- CommunityToolkit.Mvvm：视图模型与属性通知
+- StaticViewLocator：编译期生成 ViewModel 到 View 的映射
+- Irihi.Lingua：应用本地化
+- NuGet 版本集中管理（`Directory.Packages.props`）
 
 ## 项目结构
 
@@ -17,8 +21,8 @@ src/
 ├── Tark.Domain/          # 实体、领域行为和值对象
 ├── Tark.Application/     # DTO、Repository 抽象、映射、用例
 ├── Tark.Infrastructure/  # EF Core、SQLite、Repository 实现和迁移
-├── Tark/                 # Avalonia 应用、依赖注册和视图模型
-└── Tark.Desktop/         # 桌面应用入口
+├── Tark/                 # Avalonia 应用：导航壳、页面、视图模型、本地化、依赖注册
+└── Tark.Desktop/         # 桌面应用入口、Avalonia 启动配置和 appsettings
 ```
 
 Application 中每个用例单独放在一个文件，Request 和 Handler 使用 Entity 对应的命名空间。例如：
@@ -45,6 +49,44 @@ Handler 协调 Repository 和工作单元；领域规则由 Domain 实体维护�
 - TaskItem 的前置依赖保存在独立关联表中；Application 用例负责检查同一 Project 和循环依赖。
 - SubTask 由 TaskItem 持有，不作为独立聚合管理。
 
+## 桌面应用架构
+
+### 启动与依赖注入
+
+`Tark.Desktop/Program.cs` 构建 `AppBuilder`，依次启用平台支持、Inter 字体、Arc 字体和 `UseArcApp()`。`UseArcApp()` 在 `ArcAppSetup` 中配置 Arc 控件、Blocks、主题（跟随系统外观、Neutral 强调色）以及支持的语言。
+
+`App.OnFrameworkInitializationCompleted` 使用 `Host.CreateApplicationBuilder` 创建 DI 容器并注册：
+
+- `AddMediator()`：Mediator 及生成的 Handler
+- `AddApplicationDependencies()`：Mapperly 生成的映射器
+- `AddInfrastructureDependencies(configuration)`：`AppDbContext`、Repository 和 `IUnitOfWork`
+- `AddTarkDendencies()`：页面视图模型（按 key 注册）
+
+`MainWindow` 的 `DataContext` 为 `MainViewModel`，后者通过 `IServiceProvider` 按 key 解析当前页面视图模型。
+
+### 导航
+
+- `MainWindow` 是 `ArcWindow`，承载 `MainView`。
+- `MainView` 使用 `arc:Sidebar`，`SelectedKey` 绑定到 `MainViewModel.PageKey`；内容区域是绑定到 `MainViewModel.Page` 的 `ContentControl`。
+- `MainViewModel.Page` 通过 `GetRequiredKeyedService<ViewModelBase>(PageKey)` 解析页面视图模型。
+- `ViewLocator` 使用 `[StaticViewLocator]` 生成映射，页面 View 实现 `IViewFor<TViewModel>` 即可被解析。
+
+新增页面时，需要：
+
+1. 创建 `XxxPageViewModel : ViewModelBase`；
+2. 创建实现 `IViewFor<XxxPageViewModel>` 的 View；
+3. 在 `DependencyInjection.AddPages` 中按 key 注册视图模型；
+4. 在 `MainView.axaml` 的 `arc:Sidebar` 中添加对应 `arc:SidebarItem`。
+
+### 本地化
+
+`LanguageManager` 基于 Irihi.Lingua，资源文件位于 `src/Tark/Localization/`：
+
+- `Strings.json`：基准（英文）字符串
+- `Strings-zh.json`：简体中文字符串
+
+默认语言为简体中文，支持 en-US、zh-CN 和 zh-TW。视图模型通过 `ViewModelBase.Strings` 访问字符串，XAML 中使用 `{Binding Strings.MainView_Home^}` 绑定。新增字符串时需同步更新对应的语言资源文件（当前为 `Strings.json` 和 `Strings-zh.json`），并由 `<AdditionalFiles Include="Localization\*.json" />` 收集。
+
 ## 开发环境
 
 安装支持 `net11.0` 的 .NET SDK。还可以使用支持 .NET 的 IDE 打开 `Tark.slnx`。
@@ -61,6 +103,8 @@ SQLite 连接字符串位于 `src/Tark.Desktop/appsettings.json` 的 `Connection
 
 EF Core 配置和迁移位于 `src/Tark.Infrastructure`。新增或应用迁移时，请使用与 `AppDbContextFactory` 配置路径相符的工作目录和连接字符串。
 
+NuGet 包版本统一在 `Directory.Packages.props` 中管理；新增包时先在该文件添加 `PackageVersion`，再在项目中以不带版本的 `PackageReference` 引用。Avalonia 和 EF Core 的版本分别由 `AvaloniaVersion` 与 `EFCoreVersion` 属性统一控制。
+
 ## 当前状态
 
-领域层、Application 用例、Repository 抽象与 EF Core 持久化基础已建立。Avalonia 窗口目前仍展示起始页面，尚未提供完整的项目、任务、风险和问题管理界面，也没有把这些用例连接到 UI 操作。
+领域层、Application 用例、Repository 抽象与 EF Core 持久化基础已建立。桌面端已具备 Arc 导航壳、首页、页面 ViewModel 定位和本地化支持；侧边栏中的收件箱与项目条目目前是占位内容。项目、任务、风险和问题管理界面尚未接入 Application 用例。
