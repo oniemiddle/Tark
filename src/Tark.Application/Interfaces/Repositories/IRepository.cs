@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 
-using Tark.Domain.Common;
+using Tark.Domain;
 
 namespace Tark.Application.Interfaces.Repositories;
 

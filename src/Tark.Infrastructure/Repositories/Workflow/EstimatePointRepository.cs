@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Tark.Application.Interfaces.Repositories;
 using Tark.Domain.Entities.Workflow;
 using Tark.Infrastructure.Data;
-using Tark.Infrastructure.Repositories.Common;
 
 namespace Tark.Infrastructure.Repositories.Workflow;
 

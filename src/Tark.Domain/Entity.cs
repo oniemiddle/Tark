@@ -1,4 +1,4 @@
-namespace Tark.Domain.Common;
+namespace Tark.Domain;
 
 /// <summary>
 /// Base type for every persisted entity. Timestamps are maintained by the
@@ -8,12 +8,6 @@ public abstract class Entity
 {
     protected Entity()
     {
-    }
-
-    protected Entity(Guid id)
-    {
-        ArgumentOutOfRangeException.ThrowIfEqual(id, Guid.Empty);
-        Id = id;
     }
 
     public Guid Id { get; private set; } = Guid.CreateVersion7();

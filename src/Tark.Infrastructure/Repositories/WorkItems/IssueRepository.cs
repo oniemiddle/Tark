@@ -4,7 +4,6 @@ using Tark.Application.Interfaces.Repositories;
 using Tark.Application.UseCases.Issues;
 using Tark.Domain.Entities.WorkItems;
 using Tark.Infrastructure.Data;
-using Tark.Infrastructure.Repositories.Common;
 
 namespace Tark.Infrastructure.Repositories.WorkItems;
 

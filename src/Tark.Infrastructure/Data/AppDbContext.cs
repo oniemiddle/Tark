@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 
 using Microsoft.EntityFrameworkCore;
 
-using Tark.Domain.Common;
+using Tark.Domain;
 using Tark.Domain.Entities.Planning;
 using Tark.Domain.Entities.Projects;
 using Tark.Domain.Entities.Workflow;

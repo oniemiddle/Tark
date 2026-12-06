@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-using Tark.Domain.Common;
+using Tark.Domain;
 using Tark.Domain.Enums;
 
 namespace Tark.Infrastructure.Data.Configurations.Conventions;

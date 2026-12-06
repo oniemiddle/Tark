@@ -3,10 +3,10 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 
 using Tark.Application.Interfaces.Repositories;
-using Tark.Domain.Common;
+using Tark.Domain;
 using Tark.Infrastructure.Data;
 
-namespace Tark.Infrastructure.Repositories.Common;
+namespace Tark.Infrastructure;
 
 public class Repository<TEntity>(AppDbContext context)
     : IRepository<TEntity>
