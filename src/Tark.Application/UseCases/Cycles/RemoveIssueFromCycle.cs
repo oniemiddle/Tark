@@ -2,7 +2,6 @@ using Mediator;
 
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Domain.Entities.Planning;
 
 namespace Tark.Application.UseCases.Cycles;
 
@@ -11,7 +10,7 @@ public sealed record RemoveIssueFromCycleCommand(
     Guid IssueId) : IRequest<bool>;
 
 public sealed class RemoveIssueFromCycleHandler(
-    IRepository<CycleIssue> cycleIssueRepository,
+    ICycleRepository cycleRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<RemoveIssueFromCycleCommand, bool>
 {
@@ -19,15 +18,14 @@ public sealed class RemoveIssueFromCycleHandler(
         RemoveIssueFromCycleCommand command,
         CancellationToken cancellationToken)
     {
-        var link = await cycleIssueRepository.FirstOrDefaultAsync(
-            item => item.CycleId == command.CycleId &&
-                item.IssueId == command.IssueId,
+        var removed = await cycleRepository.RemoveIssueAsync(
+            command.CycleId,
+            command.IssueId,
             cancellationToken);
 
-        if (link is null)
+        if (!removed)
             return false;
 
-        await cycleIssueRepository.DeleteAsync(link, cancellationToken);
         return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
     }
 }

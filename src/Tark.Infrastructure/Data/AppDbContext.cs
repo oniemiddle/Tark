@@ -3,10 +3,8 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 
 using Tark.Domain.Common;
-using Tark.Domain.Entities.Documents;
 using Tark.Domain.Entities.Planning;
 using Tark.Domain.Entities.Projects;
-using Tark.Domain.Entities.Risks;
 using Tark.Domain.Entities.Workflow;
 using Tark.Domain.Entities.WorkItems;
 using Tark.Domain.Entities.Workspaces;
@@ -20,8 +18,6 @@ public class AppDbContext(
     public DbSet<Workspace> Workspaces => Set<Workspace>();
 
     public DbSet<Project> Projects => Set<Project>();
-
-    public DbSet<ProjectIdentifier> ProjectIdentifiers => Set<ProjectIdentifier>();
 
     public DbSet<State> States => Set<State>();
 
@@ -43,13 +39,7 @@ public class AppDbContext(
 
     public DbSet<IssueSequence> IssueSequences => Set<IssueSequence>();
 
-    public DbSet<IssueVersion> IssueVersions => Set<IssueVersion>();
-
-    public DbSet<IssueDescriptionVersion> IssueDescriptionVersions => Set<IssueDescriptionVersion>();
-
     public DbSet<IssueLink> IssueLinks => Set<IssueLink>();
-
-    public DbSet<Description> Descriptions => Set<Description>();
 
     public DbSet<Cycle> Cycles => Set<Cycle>();
 
@@ -60,8 +50,6 @@ public class AppDbContext(
     public DbSet<ModuleIssue> ModuleIssues => Set<ModuleIssue>();
 
     public DbSet<ModuleLink> ModuleLinks => Set<ModuleLink>();
-
-    public DbSet<Risk> Risks => Set<Risk>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

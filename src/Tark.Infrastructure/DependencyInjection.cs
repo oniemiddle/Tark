@@ -8,7 +8,6 @@ using Tark.Infrastructure.Data;
 using Tark.Infrastructure.Repositories.Common;
 using Tark.Infrastructure.Repositories.Planning;
 using Tark.Infrastructure.Repositories.Projects;
-using Tark.Infrastructure.Repositories.Risks;
 using Tark.Infrastructure.Repositories.WorkItems;
 using Tark.Infrastructure.Repositories.Workflow;
 using Tark.Infrastructure.Repositories.Workspaces;
@@ -41,7 +40,6 @@ public static class DependencyInjection
         services.AddScoped<IIssueRepository, IssueRepository>();
         services.AddScoped<ICycleRepository, CycleRepository>();
         services.AddScoped<IModuleRepository, ModuleRepository>();
-        services.AddScoped<IRiskRepository, RiskRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;

@@ -2,7 +2,6 @@ using Mediator;
 
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.UseCases.Labels;
 
@@ -11,7 +10,6 @@ public sealed record DeleteLabelCommand(Guid LabelId)
 
 public sealed class DeleteLabelHandler(
     ILabelRepository repository,
-    IRepository<IssueLabel> issueLabelRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<DeleteLabelCommand, bool>
 {
@@ -25,15 +23,9 @@ public sealed class DeleteLabelHandler(
         if (label is null)
             return false;
 
-        var links = await issueLabelRepository.ListAsync(
-            link => link.LabelId == label.Id,
+        await repository.RemoveFromAllIssuesAsync(
+            label.Id,
             cancellationToken);
-        foreach (var link in links)
-        {
-            await issueLabelRepository.DeleteAsync(
-                link,
-                cancellationToken);
-        }
 
         // Reparent children onto the deleted label's parent so they stay
         // reachable instead of pointing at a soft-deleted row.

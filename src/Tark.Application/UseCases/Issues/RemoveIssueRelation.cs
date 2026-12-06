@@ -2,7 +2,6 @@ using Mediator;
 
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.UseCases.Issues;
 
@@ -12,7 +11,7 @@ public sealed record RemoveIssueRelationCommand(
     IssueRelationType RelationType) : IRequest<bool>;
 
 public sealed class RemoveIssueRelationHandler(
-    IRepository<IssueRelation> relationRepository,
+    IIssueRepository repository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<RemoveIssueRelationCommand, bool>
 {
@@ -20,18 +19,14 @@ public sealed class RemoveIssueRelationHandler(
         RemoveIssueRelationCommand command,
         CancellationToken cancellationToken)
     {
-        var relation = await relationRepository.FirstOrDefaultAsync(
-            item => item.IssueId == command.IssueId &&
-                item.RelatedIssueId == command.RelatedIssueId &&
-                item.RelationType == command.RelationType,
+        var removed = await repository.RemoveRelationAsync(
+            command.IssueId,
+            command.RelatedIssueId,
+            command.RelationType,
             cancellationToken);
 
-        if (relation is null)
+        if (!removed)
             return false;
-
-        await relationRepository.DeleteAsync(
-            relation,
-            cancellationToken);
 
         return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
     }

@@ -4,7 +4,6 @@ using Tark.Application.DTOs;
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
 using Tark.Application.Mappings;
-using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.UseCases.Issues;
 
@@ -13,7 +12,6 @@ public sealed record AddIssueLinkCommand(IssueLinkCreateDto IssueLink)
 
 public sealed class AddIssueLinkHandler(
     IIssueRepository issueRepository,
-    IRepository<IssueLink> linkRepository,
     IUnitOfWork unitOfWork,
     IssueLinkMapper mapper)
     : IRequestHandler<AddIssueLinkCommand, IssueLinkDto>
@@ -30,8 +28,11 @@ public sealed class AddIssueLinkHandler(
             ?? throw new InvalidOperationException(
                 "Issue was not found.");
 
-        var link = mapper.ToEntity(dto);
-        await linkRepository.AddAsync(link, cancellationToken);
+        var link = await issueRepository.AddLinkAsync(
+            dto.IssueId,
+            dto.Title,
+            dto.Url,
+            cancellationToken);
 
         var result = await unitOfWork.SaveChangesAsync(cancellationToken);
         if (result <= 0)

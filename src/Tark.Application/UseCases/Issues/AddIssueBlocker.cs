@@ -2,8 +2,6 @@ using Mediator;
 
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Application.UseCases.Issues;
-using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.UseCases.Issues;
 
@@ -13,7 +11,6 @@ public sealed record AddIssueBlockerCommand(
 
 public sealed class AddIssueBlockerHandler(
     IIssueRepository repository,
-    IRepository<IssueBlocker> blockerRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<AddIssueBlockerCommand, bool>
 {
@@ -39,14 +36,6 @@ public sealed class AddIssueBlockerHandler(
             throw new InvalidOperationException(
                 "Blocking issues must belong to the same project.");
 
-        var existing = await blockerRepository.FirstOrDefaultAsync(
-            blocker => blocker.BlockId == issue.Id &&
-                blocker.BlockedById == blockedBy.Id,
-            cancellationToken);
-
-        if (existing is not null)
-            return true;
-
         var graph = await repository.GetProjectDependencyGraphAsync(
             issue.ProjectId,
             cancellationToken);
@@ -57,9 +46,13 @@ public sealed class AddIssueBlockerHandler(
                 "Adding this blocker would create a cycle.");
         }
 
-        await blockerRepository.AddAsync(
-            new IssueBlocker(issue.Id, blockedBy.Id),
+        var added = await repository.AddBlockerAsync(
+            issue.Id,
+            blockedBy.Id,
             cancellationToken);
+
+        if (!added)
+            return true;
 
         return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
     }

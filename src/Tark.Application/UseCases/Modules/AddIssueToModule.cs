@@ -2,7 +2,6 @@ using Mediator;
 
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Domain.Entities.Planning;
 
 namespace Tark.Application.UseCases.Modules;
 
@@ -13,7 +12,6 @@ public sealed record AddIssueToModuleCommand(
 public sealed class AddIssueToModuleHandler(
     IModuleRepository moduleRepository,
     IIssueRepository issueRepository,
-    IRepository<ModuleIssue> moduleIssueRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<AddIssueToModuleCommand, bool>
 {
@@ -35,17 +33,13 @@ public sealed class AddIssueToModuleHandler(
             throw new InvalidOperationException(
                 "Module and issue must belong to the same project.");
 
-        var existing = await moduleIssueRepository.FirstOrDefaultAsync(
-            link => link.ModuleId == module.Id &&
-                link.IssueId == issue.Id,
+        var added = await moduleRepository.AddIssueAsync(
+            module.Id,
+            issue.Id,
             cancellationToken);
 
-        if (existing is not null)
+        if (!added)
             return true;
-
-        await moduleIssueRepository.AddAsync(
-            new ModuleIssue(module.Id, issue.Id),
-            cancellationToken);
 
         return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
     }

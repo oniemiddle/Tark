@@ -14,7 +14,6 @@ public sealed record AddSubIssueCommand(
 
 public sealed class AddSubIssueHandler(
     IIssueRepository repository,
-    IRepository<IssueSequence> sequenceRepository,
     IssueSequenceLock sequenceLock,
     IUnitOfWork unitOfWork,
     IssueMapper mapper)
@@ -48,8 +47,10 @@ public sealed class AddSubIssueHandler(
             typeId: parent.TypeId);
 
         await repository.AddAsync(child, cancellationToken);
-        await sequenceRepository.AddAsync(
-            new IssueSequence(parent.ProjectId, child.Id, sequence),
+        await repository.AddSequenceAsync(
+            parent.ProjectId,
+            child.Id,
+            sequence,
             cancellationToken);
 
         var result = await unitOfWork.SaveChangesAsync(cancellationToken);

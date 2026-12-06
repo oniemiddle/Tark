@@ -68,3 +68,16 @@ public record IssueLinkCreateDto(
     Guid IssueId,
     string Title,
     string Url);
+
+public record IssueBlockerDto(
+    Guid BlockedById,
+    int SequenceId,
+    string Name,
+    bool IsCompleted);
+
+public record IssueRelationDto(
+    Guid RelatedIssueId,
+    IssueRelationType RelationType,
+    int SequenceId,
+    string Name,
+    bool IsCompleted);

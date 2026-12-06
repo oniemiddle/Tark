@@ -2,7 +2,6 @@ using Mediator;
 
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.UseCases.Issues;
 
@@ -10,7 +9,7 @@ public sealed record RemoveIssueLinkCommand(Guid IssueLinkId)
     : IRequest<bool>;
 
 public sealed class RemoveIssueLinkHandler(
-    IRepository<IssueLink> linkRepository,
+    IIssueRepository issueRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<RemoveIssueLinkCommand, bool>
 {
@@ -18,13 +17,13 @@ public sealed class RemoveIssueLinkHandler(
         RemoveIssueLinkCommand command,
         CancellationToken cancellationToken)
     {
-        var link = await linkRepository.GetByIdAsync(
+        var removed = await issueRepository.RemoveLinkAsync(
             command.IssueLinkId,
             cancellationToken);
-        if (link is null)
+
+        if (!removed)
             return false;
 
-        await linkRepository.DeleteAsync(link, cancellationToken);
         return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
     }
 }

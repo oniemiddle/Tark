@@ -2,8 +2,6 @@ using Mediator;
 
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Domain.Entities.Planning;
-using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.UseCases.Cycles;
 
@@ -14,7 +12,6 @@ public sealed record AddIssueToCycleCommand(
 public sealed class AddIssueToCycleHandler(
     ICycleRepository cycleRepository,
     IIssueRepository issueRepository,
-    IRepository<CycleIssue> cycleIssueRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<AddIssueToCycleCommand, bool>
 {
@@ -36,17 +33,13 @@ public sealed class AddIssueToCycleHandler(
             throw new InvalidOperationException(
                 "Cycle and issue must belong to the same project.");
 
-        var existing = await cycleIssueRepository.FirstOrDefaultAsync(
-            link => link.CycleId == cycle.Id &&
-                link.IssueId == issue.Id,
+        var added = await cycleRepository.AddIssueAsync(
+            cycle.Id,
+            issue.Id,
             cancellationToken);
 
-        if (existing is not null)
+        if (!added)
             return true;
-
-        await cycleIssueRepository.AddAsync(
-            new CycleIssue(cycle.Id, issue.Id),
-            cancellationToken);
 
         return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
     }

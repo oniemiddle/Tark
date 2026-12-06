@@ -2,7 +2,6 @@ using Mediator;
 
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.UseCases.Issues;
 
@@ -11,7 +10,7 @@ public sealed record RemoveIssueBlockerCommand(
     Guid BlockedById) : IRequest<bool>;
 
 public sealed class RemoveIssueBlockerHandler(
-    IRepository<IssueBlocker> blockerRepository,
+    IIssueRepository repository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<RemoveIssueBlockerCommand, bool>
 {
@@ -19,15 +18,14 @@ public sealed class RemoveIssueBlockerHandler(
         RemoveIssueBlockerCommand command,
         CancellationToken cancellationToken)
     {
-        var blocker = await blockerRepository.FirstOrDefaultAsync(
-            item => item.BlockId == command.IssueId &&
-                item.BlockedById == command.BlockedById,
+        var removed = await repository.RemoveBlockerAsync(
+            command.IssueId,
+            command.BlockedById,
             cancellationToken);
 
-        if (blocker is null)
+        if (!removed)
             return false;
 
-        await blockerRepository.DeleteAsync(blocker, cancellationToken);
         return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
     }
 }

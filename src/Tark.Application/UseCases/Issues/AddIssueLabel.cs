@@ -2,7 +2,6 @@ using Mediator;
 
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.UseCases.Issues;
 
@@ -14,7 +13,6 @@ public sealed class AddIssueLabelHandler(
     IIssueRepository repository,
     ILabelRepository labelRepository,
     IProjectRepository projectRepository,
-    IRepository<IssueLabel> issueLabelRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<AddIssueLabelCommand, bool>
 {
@@ -52,17 +50,13 @@ public sealed class AddIssueLabelHandler(
                 "Label does not belong to this project.");
         }
 
-        var existing = await issueLabelRepository.FirstOrDefaultAsync(
-            link => link.IssueId == issue.Id &&
-                link.LabelId == label.Id,
+        var added = await repository.AddLabelAsync(
+            issue.Id,
+            label.Id,
             cancellationToken);
 
-        if (existing is not null)
+        if (!added)
             return true;
-
-        await issueLabelRepository.AddAsync(
-            new IssueLabel(issue.Id, label.Id),
-            cancellationToken);
 
         return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
     }

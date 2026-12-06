@@ -2,7 +2,6 @@ using Mediator;
 
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.UseCases.Issues;
 
@@ -13,7 +12,6 @@ public sealed record AddIssueRelationCommand(
 
 public sealed class AddIssueRelationHandler(
     IIssueRepository repository,
-    IRepository<IssueRelation> relationRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<AddIssueRelationCommand, bool>
 {
@@ -45,21 +43,14 @@ public sealed class AddIssueRelationHandler(
             throw new InvalidOperationException(
                 "Related issues must belong to the same project.");
 
-        var existing = await relationRepository.FirstOrDefaultAsync(
-            relation => relation.IssueId == issue.Id &&
-                relation.RelatedIssueId == related.Id &&
-                relation.RelationType == command.RelationType,
+        var added = await repository.AddRelationAsync(
+            issue.Id,
+            related.Id,
+            command.RelationType,
             cancellationToken);
 
-        if (existing is not null)
+        if (!added)
             return true;
-
-        await relationRepository.AddAsync(
-            new IssueRelation(
-                issue.Id,
-                related.Id,
-                command.RelationType),
-            cancellationToken);
 
         return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
     }

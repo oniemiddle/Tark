@@ -23,7 +23,6 @@ public static class DependencyInjection
         services.AddSingleton<CycleMapper>();
         services.AddSingleton<ModuleMapper>();
         services.AddSingleton<ModuleLinkMapper>();
-        services.AddSingleton<RiskMapper>();
 
         services.AddSingleton<IssueSequenceLock>();
         services.AddScoped<IssueCascadeDeleter>();

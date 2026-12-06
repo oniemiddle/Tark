@@ -9,12 +9,4 @@ namespace Tark.Application.Mappings;
 public partial class ModuleLinkMapper
 {
     public partial ModuleLinkDto ToDto(ModuleLink source);
-
-    public ModuleLink ToEntity(ModuleLinkCreateDto source)
-    {
-        return new ModuleLink(
-            source.ModuleId,
-            source.Title,
-            source.Url);
-    }
 }

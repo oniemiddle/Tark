@@ -12,7 +12,6 @@ public sealed record AddModuleLinkCommand(ModuleLinkCreateDto ModuleLink)
 
 public sealed class AddModuleLinkHandler(
     IModuleRepository moduleRepository,
-    IRepository<Domain.Entities.Planning.ModuleLink> linkRepository,
     IUnitOfWork unitOfWork,
     ModuleLinkMapper mapper)
     : IRequestHandler<AddModuleLinkCommand, ModuleLinkDto>
@@ -29,8 +28,11 @@ public sealed class AddModuleLinkHandler(
             ?? throw new InvalidOperationException(
                 "Module was not found.");
 
-        var link = mapper.ToEntity(dto);
-        await linkRepository.AddAsync(link, cancellationToken);
+        var link = await moduleRepository.AddLinkAsync(
+            dto.ModuleId,
+            dto.Title,
+            dto.Url,
+            cancellationToken);
 
         var result = await unitOfWork.SaveChangesAsync(cancellationToken);
         if (result <= 0)

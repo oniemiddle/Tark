@@ -1,6 +1,5 @@
 using Tark.Application.Interfaces.Repositories;
 using Tark.Application.UseCases.Issues;
-using Tark.Domain.Entities.Planning;
 using Tark.Domain.Entities.Projects;
 
 namespace Tark.Application.UseCases.Projects;
@@ -14,39 +13,22 @@ public sealed class ProjectCascadeDeleter(
     IIssueRepository issueRepository,
     IssueCascadeDeleter issueCascadeDeleter,
     ICycleRepository cycleRepository,
-    IRepository<CycleIssue> cycleIssueRepository,
     IModuleRepository moduleRepository,
-    IRepository<ModuleIssue> moduleIssueRepository,
-    IRepository<ModuleLink> moduleLinkRepository,
-    IRiskRepository riskRepository,
     IStateRepository stateRepository,
     IIssueTypeRepository issueTypeRepository,
     IEstimateRepository estimateRepository,
     IEstimatePointRepository estimatePointRepository,
-    ILabelRepository labelRepository,
-    IRepository<ProjectIdentifier> identifierRepository)
+    ILabelRepository labelRepository)
 {
     public async Task DeleteAsync(
         Project project,
         CancellationToken cancellationToken)
     {
-        // Load the project's risks once; they are deleted wholesale at the
-        // end, so neither issues nor cycles/modules need to unlink them, and
-        // the per-issue cascade must not re-query them.
-        var risks = await riskRepository.ListByProjectAsync(
-            project.Id,
-            cancellationToken);
-
         var issues = await issueRepository.ListByProjectAsync(
             project.Id,
             cancellationToken);
         foreach (var issue in issues)
-        {
-            await issueCascadeDeleter.DeleteAsync(
-                issue,
-                [],
-                cancellationToken);
-        }
+            await issueCascadeDeleter.DeleteAsync(issue, cancellationToken);
 
         var cycles = await cycleRepository.ListByProjectAsync(
             project.Id,
@@ -54,14 +36,9 @@ public sealed class ProjectCascadeDeleter(
         if (cycles.Count > 0)
         {
             var cycleIds = cycles.Select(cycle => cycle.Id).ToArray();
-            var cycleLinks = await cycleIssueRepository.ListAsync(
-                link => cycleIds.Contains(link.CycleId),
+            await cycleRepository.RemoveIssuesAsync(
+                cycleIds,
                 cancellationToken);
-            foreach (var link in cycleLinks)
-            {
-                await cycleIssueRepository.DeleteAsync(
-                    link, cancellationToken);
-            }
 
             foreach (var cycle in cycles)
             {
@@ -76,24 +53,12 @@ public sealed class ProjectCascadeDeleter(
         if (modules.Count > 0)
         {
             var moduleIds = modules.Select(module => module.Id).ToArray();
-
-            var issueLinks = await moduleIssueRepository.ListAsync(
-                link => moduleIds.Contains(link.ModuleId),
+            await moduleRepository.RemoveIssuesAsync(
+                moduleIds,
                 cancellationToken);
-            foreach (var link in issueLinks)
-            {
-                await moduleIssueRepository.DeleteAsync(
-                    link, cancellationToken);
-            }
-
-            var moduleLinks = await moduleLinkRepository.ListAsync(
-                link => moduleIds.Contains(link.ModuleId),
+            await moduleRepository.RemoveLinksAsync(
+                moduleIds,
                 cancellationToken);
-            foreach (var link in moduleLinks)
-            {
-                await moduleLinkRepository.DeleteAsync(
-                    link, cancellationToken);
-            }
 
             foreach (var module in modules)
             {
@@ -101,9 +66,6 @@ public sealed class ProjectCascadeDeleter(
                     module, cancellationToken);
             }
         }
-
-        foreach (var risk in risks)
-            await riskRepository.DeleteAsync(risk, cancellationToken);
 
         var states = await stateRepository.ListByProjectAsync(
             project.Id,
@@ -139,15 +101,6 @@ public sealed class ProjectCascadeDeleter(
             cancellationToken);
         foreach (var label in labels)
             await labelRepository.DeleteAsync(label, cancellationToken);
-
-        var identifiers = await identifierRepository.ListAsync(
-            identifier => identifier.ProjectId == project.Id,
-            cancellationToken);
-        foreach (var identifier in identifiers)
-        {
-            await identifierRepository.DeleteAsync(
-                identifier, cancellationToken);
-        }
 
         await projectRepository.DeleteAsync(project, cancellationToken);
     }

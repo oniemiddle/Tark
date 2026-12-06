@@ -4,7 +4,7 @@ namespace Tark.Domain.Common;
 /// Base type for every persisted entity. Timestamps are maintained by the
 /// persistence layer; DeletedAt implements soft delete.
 /// </summary>
-public abstract class Entity : IEntity, ISoftDeletable
+public abstract class Entity
 {
     protected Entity()
     {

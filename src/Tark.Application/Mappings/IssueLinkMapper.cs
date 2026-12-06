@@ -9,12 +9,4 @@ namespace Tark.Application.Mappings;
 public partial class IssueLinkMapper
 {
     public partial IssueLinkDto ToDto(IssueLink source);
-
-    public IssueLink ToEntity(IssueLinkCreateDto source)
-    {
-        return new IssueLink(
-            source.IssueId,
-            source.Title,
-            source.Url);
-    }
 }

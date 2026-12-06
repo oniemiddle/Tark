@@ -4,7 +4,6 @@ using Tark.Application.DTOs;
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
 using Tark.Application.Mappings;
-using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.UseCases.Issues;
 
@@ -18,7 +17,6 @@ public sealed class CreateIssueHandler(
     IIssueTypeRepository issueTypeRepository,
     IEstimatePointRepository estimatePointRepository,
     IEstimateRepository estimateRepository,
-    IRepository<IssueSequence> sequenceRepository,
     IssueSequenceLock sequenceLock,
     IUnitOfWork unitOfWork,
     IssueMapper mapper)
@@ -116,8 +114,10 @@ public sealed class CreateIssueHandler(
             issue.SetState(project.DefaultStateId);
 
         await repository.AddAsync(issue, cancellationToken);
-        await sequenceRepository.AddAsync(
-            new IssueSequence(project.Id, issue.Id, sequence),
+        await repository.AddSequenceAsync(
+            project.Id,
+            issue.Id,
+            sequence,
             cancellationToken);
 
         var result = await unitOfWork.SaveChangesAsync(cancellationToken);
