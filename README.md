@@ -11,6 +11,7 @@ Tark 是一个使用 .NET 和 Avalonia 构建的项目与任务管理桌面应�
 - Mapperly：编译期生成 DTO 与领域实体映射
 - CommunityToolkit.Mvvm：视图模型与属性通知
 - StaticViewLocator：编译期生成 ViewModel 到 View 的映射
+- Roslyn 源生成器：编译期生成页面按 key 的依赖注入注册
 - Irihi.Lingua：应用本地化
 - NuGet 版本集中管理（`Directory.Packages.props`）
 
@@ -22,6 +23,7 @@ src/
 ├── Tark.Application/     # DTO、Repository 抽象、映射、用例
 ├── Tark.Infrastructure/  # EF Core、SQLite、Repository 实现和迁移
 ├── Tark/                 # Avalonia 应用：导航壳、页面、视图模型、本地化、依赖注册
+├── Tark.SourceGenerators/ # Roslyn 源生成器：页面 keyed 注册
 └── Tark.Desktop/         # 桌面应用入口、Avalonia 启动配置和 appsettings
 ```
 
@@ -62,23 +64,29 @@ Tark 是本地项目管理应用：没有用户、成员、角色，也不包含
 - `AddMediator()`：Mediator 及生成的 Handler
 - `AddApplicationDependencies()`：Mapperly 生成的映射器
 - `AddInfrastructureDependencies(configuration)`：`AppDbContext`、Repository 和 `IUnitOfWork`
-- `AddTarkDendencies()`：页面视图模型（按 key 注册）
+- `AddTarkDendencies()`：`PageHost`、`ViewModelFactory` 以及源生成器注册的页面视图模型
 
-`MainWindow` 的 `DataContext` 为 `MainViewModel`，后者通过 `IServiceProvider` 按 key 解析当前页面视图模型。
+`MainWindow` 的 `DataContext` 为 `MainViewModel`，后者持有单例 `PageHost`。`PageHost` 管理当前导航路径、页面解析和前进后退历史。
 
 ### 导航
 
 - `MainWindow` 是 `ArcWindow`，承载 `MainView`。
-- `MainView` 使用 `arc:Sidebar`，`SelectedKey` 绑定到 `MainViewModel.PageKey`；内容区域是绑定到 `MainViewModel.Page` 的 `ContentControl`。
-- `MainViewModel.Page` 通过 `GetRequiredKeyedService<ViewModelBase>(PageKey)` 解析页面视图模型。
-- `ViewLocator` 使用 `[StaticViewLocator]` 生成映射，页面 View 实现 `IViewFor<TViewModel>` 即可被解析。
+- `MainView` 使用 `arc:Sidebar`，`SelectedKey` 双向绑定到 `PageHost.SidebarKey`；内容区域是绑定到 `PageHost.CurrentPage` 的 `ContentControl`。
+- `SidebarKey` 是 `CurrentPath` 在侧边栏中最接近的可选祖先项。侧边栏只展示有限层级，深层路由（如 `projects/atlas/123`）会选中 `projects/atlas`，不会把完整路径写入 `SelectedKey`。
+- 侧边栏的可选 key 在 `MainView` 加载时从 `Sidebar` 的项树收集（排除父项和 action 项），再交给 `PageHost` 维护选中状态。
+- `arc:Breadcrumb` 的 `ItemsSource` 绑定到 `MainViewModel.BreadcrumbItems`（由 `PageHost` 维护），每次导航后按当前路径的段更新，例如 `projects/atlas/123` → `["projects", "atlas", "123"]`。
+- 页面 key 是字符串，可以表达组合式路径（如 `projects/atlas`）。`PageHost` 会用已注册 key 的最长前缀解析路径，因此 `projects/atlas` 可以由注册为 `projects` 的页面承载。
+- `PageHost` 提供 `NavigateTo(path)`、`GoBack()`、`GoForward()`、`ClearHistory()` 以及对应的 `GoBackCommand`/`GoForwardCommand`。
+- `ViewModelFactory` 通过 keyed DI 解析页面视图模型；`ViewLocator` 使用 `[StaticViewLocator]` 将视图模型映射到 View。
+- `PageRegistrationGenerator` 自动发现实现 `IPageFor<TViewModel>` 的页面，并生成 keyed 注册，无需手工维护 `AddPages`。
 
 新增页面时，需要：
 
 1. 创建 `XxxPageViewModel : ViewModelBase`；
-2. 创建实现 `IViewFor<XxxPageViewModel>` 的 View；
-3. 在 `DependencyInjection.AddPages` 中按 key 注册视图模型；
-4. 在 `MainView.axaml` 的 `arc:Sidebar` 中添加对应 `arc:SidebarItem`。
+2. 创建实现 `IPageFor<XxxPageViewModel>` 的 View，并提供 `static string PageKey`；
+3. 在 `MainView.axaml` 的 `arc:Sidebar` 中添加对应 `arc:SidebarItem`，其 `Key` 与 `PageKey` 一致。
+
+页面视图模型会在编译期被源生成器自动注册。
 
 ### 本地化
 

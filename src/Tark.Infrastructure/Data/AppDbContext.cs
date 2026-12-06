@@ -15,6 +15,8 @@ public class AppDbContext(
     DbContextOptions<AppDbContext> options,
     TimeProvider timeProvider) : DbContext(options)
 {
+    public DbSet<ApplicationSettings> ApplicationSettings => Set<ApplicationSettings>();
+
     public DbSet<Workspace> Workspaces => Set<Workspace>();
 
     public DbSet<Project> Projects => Set<Project>();

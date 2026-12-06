@@ -16,4 +16,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Tark\Tark.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

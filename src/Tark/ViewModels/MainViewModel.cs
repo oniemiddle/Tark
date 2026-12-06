@@ -1,24 +1,17 @@
-using Avalonia.Data.Converters;
+using System.Collections.ObjectModel;
 
-using CommunityToolkit.Mvvm.ComponentModel;
-
-using Microsoft.Extensions.DependencyInjection;
-
-using Tark.Pages;
+using Tark.Application.Interfaces.Repositories;
+using Tark.Domain.Entities.Workspaces;
+using Tark.Navigation;
 
 namespace Tark.ViewModels;
 
-public partial class MainViewModel(IServiceProvider service) : ViewModelBase
+public class MainViewModel(PageHost pageHost, IWorkspaceRepository workspace) : ViewModelBase
 {
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Page))]
-    public partial AppPage PageKey { get; set; } = AppPage.Home;
-    private const string HomePageKey = "home";
+    public PageHost PageHost { get; } = pageHost;
 
-    public static readonly FuncValueConverter<AppPage, string> PageKeyConverter = new(
-        page => Enum.GetName(page)?.ToLower() ?? HomePageKey,
-        key => Enum.Parse<AppPage>(key ?? HomePageKey, true)
-    );
-
-    public ViewModelBase Page => service.GetRequiredKeyedService<ViewModelBase>(PageKey);
+    // TODO: 属性 getter 中同步阻塞查询数据库，且 Setup 完成或新建工作区后不会刷新；
+    // 应改为异步加载并提供 Refresh 方法，同时处理 singletons 解析 scoped 仓储的生命周期问题。
+    public ObservableCollection<Workspace> Workspaces =>
+        [.. workspace.GetAllAsync().GetAwaiter().GetResult()];
 }

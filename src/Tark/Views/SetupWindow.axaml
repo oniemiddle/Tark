@@ -1,0 +1,43 @@
+<arc:ArcWindow xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+               xmlns:vm="using:Tark.ViewModels"
+               x:DataType="vm:SetupViewModel"
+               WindowStartupLocation="CenterScreen"
+               SizeToContent="WidthAndHeight"
+               IsTitleBarVisible="False"
+               CanResize="False"
+               x:Class="Tark.Views.SetupWindow">
+  <arc:ArcWindow.Styles>
+    <Style Selector="arc|MultiStepForm#StepForm /template/ Border#PART_HeaderFrame">
+      <Setter Property="WindowDecorationProperties.ElementRole"
+              Value="TitleBar" />
+      <Setter Property="Background"
+              Value="Transparent" />
+    </Style>
+  </arc:ArcWindow.Styles>
+  <arc:MultiStepForm x:Name="StepForm"
+                     CompleteCommand="{Binding CompletedCommand}"
+                     CompleteLabel="Create workspace"
+                     SuccessTitle="You're in"
+                     SuccessDescription="Your workspace is ready.">
+    <arc:MultiStepFormStep Id="workspace"
+                           Title="Workspace basics"
+                           Description="Give it a short, memorable name.">
+      <arc:Input Label="Workspace name"
+                 Text="{Binding FirstWorkspace}" />
+    </arc:MultiStepFormStep>
+    <!-- TODO: "Pick a lead" 步骤是硬编码演示数据，未绑定 SetupViewModel，也未持久化。 -->
+    <arc:MultiStepFormStep Id="lead"
+                           Title="Pick a lead">
+      <arc:Combobox Label="Lead"
+                    SelectedIndex="0">
+        <arc:SelectItem Content="Priya Raman" />
+        <arc:SelectItem Content="Tomás Ortega" />
+        <arc:SelectItem Content="June Whitfield" />
+      </arc:Combobox>
+    </arc:MultiStepFormStep>
+  </arc:MultiStepForm>
+</arc:ArcWindow>

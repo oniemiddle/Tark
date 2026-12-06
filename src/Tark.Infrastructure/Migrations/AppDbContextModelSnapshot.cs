@@ -15,113 +15,303 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129034329_AddPlanningEntities";
+    public override string LastMigrationId => "20261206142333_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
 
-        modelBuilder.Entity("Tark.Domain.Entities.Issue", b =>
+        modelBuilder.Entity("Tark.Domain.ApplicationSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("DataDirectory")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsSetupCompleted")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Theme")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("ApplicationSettings");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Planning.Cycle", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("TEXT");
 
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("EndDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
                     .HasColumnType("TEXT");
 
                 b.Property<Guid>("ProjectId")
+                    .HasColumnType("TEXT");
+
+                b.Property<double>("SortOrder")
+                    .HasColumnType("REAL");
+
+                b.Property<DateOnly?>("StartDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId", "Name")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("Cycles");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Planning.CycleIssue", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("CycleId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("IssueId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IssueId");
+
+                b.HasIndex("CycleId", "IssueId")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("CycleIssues");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Planning.Module", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("TEXT");
+
+                b.Property<double>("SortOrder")
+                    .HasColumnType("REAL");
+
+                b.Property<DateOnly?>("StartDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("TargetDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId", "Name")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("Modules");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Planning.ModuleIssue", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("IssueId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ModuleId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IssueId");
+
+                b.HasIndex("ModuleId", "IssueId")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("ModuleIssues");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Planning.ModuleLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ModuleId")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Title")
                     .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Url")
+                    .IsRequired()
+                    .HasMaxLength(1000)
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
 
-                b.HasIndex("ProjectId");
+                b.HasIndex("ModuleId");
 
-                b.ToTable("Issues");
+                b.ToTable("ModuleLinks");
             });
 
-        modelBuilder.Entity("Tark.Domain.Entities.Milestone", b =>
+        modelBuilder.Entity("Tark.Domain.Entities.Projects.Project", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("ArchivedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CoverImage")
+                    .HasMaxLength(500)
                     .HasColumnType("TEXT");
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset?>("Deadline")
+                b.Property<Guid?>("DefaultStateId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Description")
+                    .HasMaxLength(4000)
                     .HasColumnType("TEXT");
 
-                b.Property<bool>("IsSystemGenerated")
+                b.Property<string>("Emoji")
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("EstimateId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Identifier")
+                    .IsRequired()
+                    .HasMaxLength(12)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsIssueTypeEnabled")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsTimeTrackingEnabled")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("Name")
                     .IsRequired()
+                    .HasMaxLength(200)
                     .HasColumnType("TEXT");
 
-                b.Property<Guid>("ProjectId")
+                b.Property<string>("Timezone")
+                    .HasMaxLength(100)
                     .HasColumnType("TEXT");
 
-                b.HasKey("Id");
-
-                b.HasIndex("ProjectId")
-                    .IsUnique()
-                    .HasDatabaseName("IX_Milestones_ProjectId_SystemGenerated")
-                    .HasFilter("\"IsSystemGenerated\" = 1");
-
-                b.ToTable("Milestones");
-            });
-
-        modelBuilder.Entity("Tark.Domain.Entities.Phase", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
+                b.Property<DateTimeOffset?>("UpdatedAt")
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("Description")
-                    .HasColumnType("TEXT");
-
-                b.Property<bool>("IsSystemGenerated")
-                    .HasColumnType("INTEGER");
-
-                b.Property<Guid>("MilestoneId")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasColumnType("TEXT");
-
-                b.Property<TimeSpan?>("PlannedEffort")
+                b.Property<Guid>("WorkspaceId")
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
 
-                b.HasIndex("MilestoneId")
-                    .IsUnique()
-                    .HasDatabaseName("IX_Phases_MilestoneId_SystemGenerated")
-                    .HasFilter("\"IsSystemGenerated\" = 1");
+                b.HasIndex("DefaultStateId");
 
-                b.ToTable("Phases");
+                b.HasIndex("EstimateId");
+
+                b.HasIndex("WorkspaceId");
+
+                b.HasIndex("WorkspaceId", "Identifier")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("Projects");
             });
 
-        modelBuilder.Entity("Tark.Domain.Entities.Project", b =>
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.Issue", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("ArchivedAt")
                     .HasColumnType("TEXT");
 
                 b.Property<DateTimeOffset?>("CompletedAt")
@@ -130,205 +320,764 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset?>("Deadline")
+                b.Property<DateTimeOffset?>("DeletedAt")
                     .HasColumnType("TEXT");
 
-                b.Property<string>("Description")
+                b.Property<string>("DescriptionHtml")
                     .HasColumnType("TEXT");
 
-                b.Property<bool>("IsCompleted")
+                b.Property<string>("DescriptionJson")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("DescriptionStripped")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("EstimatePointId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ExternalId")
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ExternalSource")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsDraft")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("Name")
                     .IsRequired()
+                    .HasMaxLength(500)
                     .HasColumnType("TEXT");
 
-                b.Property<TimeSpan?>("PlannedEffort")
+                b.Property<Guid?>("ParentId")
                     .HasColumnType("TEXT");
 
-                b.HasKey("Id");
+                b.Property<double?>("Point")
+                    .HasColumnType("REAL");
 
-                b.ToTable("Projects");
-            });
-
-        modelBuilder.Entity("Tark.Domain.Entities.Risk", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("Description")
+                b.Property<string>("Priority")
+                    .IsRequired()
+                    .HasMaxLength(32)
                     .HasColumnType("TEXT");
 
                 b.Property<Guid>("ProjectId")
                     .HasColumnType("TEXT");
 
-                b.Property<string>("Title")
-                    .IsRequired()
+                b.Property<int>("SequenceId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<double>("SortOrder")
+                    .HasColumnType("REAL");
+
+                b.Property<DateOnly?>("StartDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("StateId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("TargetDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("TypeId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
 
-                b.HasIndex("ProjectId");
+                b.HasIndex("EstimatePointId");
 
-                b.ToTable("Risks");
+                b.HasIndex("ParentId");
+
+                b.HasIndex("StateId");
+
+                b.HasIndex("TypeId");
+
+                b.HasIndex("ProjectId", "SequenceId")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("Issues");
             });
 
-        modelBuilder.Entity("Tark.Domain.Entities.TaskItem", b =>
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.IssueBlocker", b =>
             {
                 b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset?>("ActualCompletion")
+                b.Property<Guid>("BlockId")
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset?>("ActualStart")
+                b.Property<Guid>("BlockedById")
                     .HasColumnType("TEXT");
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("TEXT");
 
-                b.Property<string>("Description")
+                b.Property<DateTimeOffset?>("DeletedAt")
                     .HasColumnType("TEXT");
 
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasColumnType("TEXT");
-
-                b.Property<Guid>("PhaseId")
+                b.Property<DateTimeOffset?>("UpdatedAt")
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
 
-                b.HasIndex("PhaseId");
+                b.HasIndex("BlockedById");
 
-                b.ToTable("TaskItems");
+                b.HasIndex("BlockId", "BlockedById")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("IssueBlockers");
             });
 
-        modelBuilder.Entity("TaskItemPredecessor", b =>
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.IssueLabel", b =>
             {
-                b.Property<Guid>("TaskItemId")
+                b.Property<Guid>("Id")
                     .HasColumnType("TEXT");
 
-                b.Property<Guid>("PredecessorId")
+                b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("TEXT");
 
-                b.HasKey("TaskItemId", "PredecessorId");
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
 
-                b.HasIndex("PredecessorId");
+                b.Property<Guid>("IssueId")
+                    .HasColumnType("TEXT");
 
-                b.ToTable("TaskItemPredecessors");
+                b.Property<Guid>("LabelId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LabelId");
+
+                b.HasIndex("IssueId", "LabelId")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("IssueLabels");
             });
 
-        modelBuilder.Entity("Tark.Domain.Entities.Issue", b =>
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.IssueLink", b =>
             {
-                b.HasOne("Tark.Domain.Entities.Project", null)
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("IssueId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Url")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IssueId");
+
+                b.ToTable("IssueLinks");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.IssueRelation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("IssueId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("RelatedIssueId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("RelationType")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RelatedIssueId");
+
+                b.HasIndex("IssueId", "RelatedIssueId", "RelationType")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("IssueRelations");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.IssueSequence", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("IssueId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Sequence")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IssueId")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.HasIndex("ProjectId", "Sequence")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("IssueSequences");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Workflow.Estimate", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("LastUsedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId", "Name")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("Estimates");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Workflow.EstimatePoint", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("EstimateId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Key")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<double>("Value")
+                    .HasColumnType("REAL");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EstimateId", "Key")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("EstimatePoints");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Workflow.IssueType", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("LogoPropsJson")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId", "Name")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("IssueTypes");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Workflow.Label", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Color")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("ParentId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("ProjectId")
+                    .HasColumnType("TEXT");
+
+                b.Property<double>("SortOrder")
+                    .HasColumnType("REAL");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ParentId");
+
+                b.HasIndex("ProjectId", "Name")
+                    .IsUnique()
+                    .HasDatabaseName("IX_Labels_Project_Name")
+                    .HasFilter("\"ProjectId\" IS NOT NULL AND \"DeletedAt\" IS NULL");
+
+                b.HasIndex("WorkspaceId", "Name")
+                    .IsUnique()
+                    .HasDatabaseName("IX_Labels_Workspace_Name")
+                    .HasFilter("\"ProjectId\" IS NULL AND \"DeletedAt\" IS NULL");
+
+                b.ToTable("Labels");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Workflow.State", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Color")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Group")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsTriage")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("TEXT");
+
+                b.Property<double>("Sequence")
+                    .HasColumnType("REAL");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId")
+                    .IsUnique()
+                    .HasDatabaseName("IX_States_ProjectId_Default")
+                    .HasFilter("\"IsDefault\" = 1 AND \"DeletedAt\" IS NULL");
+
+                b.HasIndex("ProjectId", "Slug")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("States");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Workspaces.Workspace", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Logo")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Timezone")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("\"DeletedAt\" IS NULL");
+
+                b.ToTable("Workspaces");
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Planning.Cycle", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Projects.Project", null)
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("Tark.Domain.Entities.Milestone", b =>
+        modelBuilder.Entity("Tark.Domain.Entities.Planning.CycleIssue", b =>
             {
-                b.HasOne("Tark.Domain.Entities.Project", null)
+                b.HasOne("Tark.Domain.Entities.Planning.Cycle", null)
+                    .WithMany()
+                    .HasForeignKey("CycleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Tark.Domain.Entities.WorkItems.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("IssueId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Planning.Module", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Projects.Project", null)
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("Tark.Domain.Entities.Phase", b =>
+        modelBuilder.Entity("Tark.Domain.Entities.Planning.ModuleIssue", b =>
             {
-                b.HasOne("Tark.Domain.Entities.Milestone", null)
+                b.HasOne("Tark.Domain.Entities.WorkItems.Issue", null)
                     .WithMany()
-                    .HasForeignKey("MilestoneId")
+                    .HasForeignKey("IssueId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Tark.Domain.Entities.Planning.Module", null)
+                    .WithMany()
+                    .HasForeignKey("ModuleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("Tark.Domain.Entities.Risk", b =>
+        modelBuilder.Entity("Tark.Domain.Entities.Planning.ModuleLink", b =>
             {
-                b.HasOne("Tark.Domain.Entities.Project", null)
+                b.HasOne("Tark.Domain.Entities.Planning.Module", null)
+                    .WithMany()
+                    .HasForeignKey("ModuleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Projects.Project", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Workflow.State", null)
+                    .WithMany()
+                    .HasForeignKey("DefaultStateId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Tark.Domain.Entities.Workflow.Estimate", null)
+                    .WithMany()
+                    .HasForeignKey("EstimateId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Tark.Domain.Entities.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.Issue", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Workflow.EstimatePoint", null)
+                    .WithMany()
+                    .HasForeignKey("EstimatePointId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Tark.Domain.Entities.WorkItems.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("ParentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Tark.Domain.Entities.Projects.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Tark.Domain.Entities.Workflow.State", null)
+                    .WithMany()
+                    .HasForeignKey("StateId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Tark.Domain.Entities.Workflow.IssueType", null)
+                    .WithMany()
+                    .HasForeignKey("TypeId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.IssueBlocker", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.WorkItems.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("BlockId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Tark.Domain.Entities.WorkItems.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("BlockedById")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.IssueLabel", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.WorkItems.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("IssueId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Tark.Domain.Entities.Workflow.Label", null)
+                    .WithMany()
+                    .HasForeignKey("LabelId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.IssueLink", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.WorkItems.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("IssueId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.IssueRelation", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.WorkItems.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("IssueId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Tark.Domain.Entities.WorkItems.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("RelatedIssueId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.WorkItems.IssueSequence", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.WorkItems.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("IssueId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Tark.Domain.Entities.Projects.Project", null)
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("Tark.Domain.Entities.TaskItem", b =>
+        modelBuilder.Entity("Tark.Domain.Entities.Workflow.Estimate", b =>
             {
-                b.HasOne("Tark.Domain.Entities.Phase", null)
+                b.HasOne("Tark.Domain.Entities.Projects.Project", null)
                     .WithMany()
-                    .HasForeignKey("PhaseId")
+                    .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
-
-                b.OwnsMany("Tark.Domain.Entities.TaskItem+SubTask", "_subTasks", b1 =>
-                    {
-                        b1.Property<Guid>("TaskItemId")
-                            .HasColumnType("TEXT");
-
-                        b1.Property<Guid>("Id")
-                            .ValueGeneratedOnAdd()
-                            .HasColumnType("TEXT");
-
-                        b1.Property<bool>("IsCompleted")
-                            .HasColumnType("INTEGER");
-
-                        b1.Property<string>("Name")
-                            .IsRequired()
-                            .HasColumnType("TEXT");
-
-                        b1.HasKey("TaskItemId", "Id");
-
-                        b1.ToTable("TaskSubTasks");
-
-                        b1.WithOwner()
-                            .HasForeignKey("TaskItemId");
-                    });
-
-                b.OwnsOne("Tark.Domain.ValueObjects.PlannedPeriod", "PlannedPeriod", b1 =>
-                    {
-                        b1.Property<Guid>("TaskItemId")
-                            .HasColumnType("TEXT");
-
-                        b1.Property<DateTimeOffset?>("End")
-                            .HasColumnType("TEXT")
-                            .HasColumnName("PlannedEnd");
-
-                        b1.Property<DateTimeOffset?>("Start")
-                            .HasColumnType("TEXT")
-                            .HasColumnName("PlannedStart");
-
-                        b1.HasKey("TaskItemId");
-
-                        b1.ToTable("TaskItems");
-
-                        b1.WithOwner()
-                            .HasForeignKey("TaskItemId");
-                    });
-
-                b.Navigation("PlannedPeriod");
-
-                b.Navigation("_subTasks");
             });
 
-        modelBuilder.Entity("TaskItemPredecessor", b =>
+        modelBuilder.Entity("Tark.Domain.Entities.Workflow.EstimatePoint", b =>
             {
-                b.HasOne("Tark.Domain.Entities.TaskItem", null)
+                b.HasOne("Tark.Domain.Entities.Workflow.Estimate", null)
                     .WithMany()
-                    .HasForeignKey("PredecessorId")
+                    .HasForeignKey("EstimateId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
 
-                b.HasOne("Tark.Domain.Entities.TaskItem", null)
+        modelBuilder.Entity("Tark.Domain.Entities.Workflow.IssueType", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Projects.Project", null)
                     .WithMany()
-                    .HasForeignKey("TaskItemId")
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Workflow.Label", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Workflow.Label", null)
+                    .WithMany()
+                    .HasForeignKey("ParentId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Tark.Domain.Entities.Projects.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("Tark.Domain.Entities.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Tark.Domain.Entities.Workflow.State", b =>
+            {
+                b.HasOne("Tark.Domain.Entities.Projects.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Tark.ViewModels"
+             xmlns:sys="using:System"
              xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
              xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
              x:Class="Tark.Views.MainView"
@@ -26,7 +27,7 @@
   <DockPanel>
     <arc:Sidebar DockPanel.Dock="Left"
                  arc:ArcThemeScope.Density="Default"
-                 SelectedKey="{Binding PageKey, Converter={x:Static vm:MainViewModel.PageKeyConverter}}"
+                 SelectedKey="{Binding PageHost.SidebarKey, Mode=TwoWay}"
                  x:Name="Nav">
       <arc:Sidebar.Header>
         <StackPanel Orientation="Horizontal"
@@ -70,7 +71,16 @@
         </arc:SidebarItem>
       </arc:SidebarSection>
     </arc:Sidebar>
-    <ContentControl Content="{Binding Page}"
-                    RenderTransform="{Binding #Nav.PageShift}" />
+    <StackPanel Margin="6,0">
+      <arc:Breadcrumb ItemsSource="{Binding PageHost.BreadcrumbItems}">
+        <arc:Breadcrumb.ItemTemplate>
+          <DataTemplate x:DataType="sys:String">
+            <TextBlock Text="{Binding}" />
+          </DataTemplate>
+        </arc:Breadcrumb.ItemTemplate>
+      </arc:Breadcrumb>
+      <ContentControl Content="{Binding PageHost.CurrentPage}"
+                      RenderTransform="{Binding #Nav.PageShift}" />
+    </StackPanel>
   </DockPanel>
 </UserControl>

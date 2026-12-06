@@ -7,7 +7,7 @@ namespace Tark.Pages;
 
 public partial class HomePage : UserControl, IPageFor<HomePageViewModel>
 {
-    public static AppPage PageKey => AppPage.Home;
+    public static string PageKey => "home";
 
     public HomePage()
     {

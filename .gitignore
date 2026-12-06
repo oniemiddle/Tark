@@ -24,6 +24,11 @@ coverage/
 # Logs
 *.log
 
+# SQLite
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
 # OS
 .DS_Store
 Thumbs.db

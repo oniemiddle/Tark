@@ -2,19 +2,26 @@
                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                xmlns:vm="using:Tark.ViewModels"
                xmlns:views="using:Tark.Views"
+               xmlns:local="using:Tark.Domain.Entities.Workspaces"
                xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
                xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
                Width="1280"
                Height="800"
                MinWidth="1100"
                MinHeight="600"
+               x:DataType="vm:MainViewModel"
                x:Class="Tark.Views.MainWindow"
                Title="">
   <arc:ArcWindow.TitleBar>
     <arc:TitleBar Height="42">
       <arc:TitleBar.LeftContent>
-        <arc:Select Variant="Ghost">
-          <arc:SelectItem>Tark</arc:SelectItem>
+        <arc:Select Variant="Ghost"
+                    ItemsSource="{Binding Workspaces}">
+          <arc:Select.ItemTemplate>
+            <DataTemplate x:DataType="local:Workspace">
+              <TextBlock Text="{Binding Name}" />
+            </DataTemplate>
+          </arc:Select.ItemTemplate>
         </arc:Select>
       </arc:TitleBar.LeftContent>
       <arc:TitleBar.CenterContent>
