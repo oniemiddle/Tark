@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 
@@ -25,12 +26,7 @@ public partial class App : Avalonia.Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var builder = Host.CreateApplicationBuilder(desktop.Args);
-
-            builder.Services.AddMediator();
-            builder.Services.AddApplicationDependencies();
-            builder.Services.AddInfrastructureDependencies(builder.Configuration);
-            builder.Services.AddTarkDendencies();
-
+            ConfigureHostBuilder(builder);
             _host = builder.Build();
 
             desktop.MainWindow = new MainWindow
@@ -38,11 +34,26 @@ public partial class App : Avalonia.Application
                 DataContext = new MainViewModel(_host.Services)
             };
         }
+        else if (Design.IsDesignMode)
+        {
+            var builder = Host.CreateApplicationBuilder();
+            ConfigureHostBuilder(builder);
+            _host = builder.Build();
+        }
         else
         {
             throw new PlatformNotSupportedException("Expect to run on Desktop OS");
         }
 
+
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void ConfigureHostBuilder(IHostApplicationBuilder builder)
+    {
+        builder.Services.AddMediator();
+        builder.Services.AddApplicationDependencies();
+        builder.Services.AddInfrastructureDependencies(builder.Configuration);
+        builder.Services.AddTarkDendencies();
     }
 }

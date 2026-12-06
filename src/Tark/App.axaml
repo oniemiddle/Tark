@@ -1,10 +1,10 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:nav="using:Tark.Navigation"
+             xmlns:local="using:Tark.Navigation"
              xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
              x:Class="Tark.App"
              RequestedThemeVariant="Default">
   <Application.DataTemplates>
-    <nav:ViewLocator />
+    <local:ViewLocator />
   </Application.DataTemplates>
 </Application>

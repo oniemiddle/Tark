@@ -1,20 +1,27 @@
 using Mediator;
+
 using Tark.Application.DTOs;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Application.Interfaces;
 using Tark.Application.Mappings;
 
-namespace Tark.Application.UseCases.Risks
-{
-    public sealed record GetRisksQuery : IRequest<IEnumerable<RiskDto>>;
+namespace Tark.Application.UseCases.Risks;
 
-    public sealed class GetRisksHandler(IRiskRepository repository, RiskMapper mapper)
-        : IRequestHandler<GetRisksQuery, IEnumerable<RiskDto>>
+public sealed record GetRisksQuery(Guid ProjectId)
+    : IRequest<IReadOnlyList<RiskDto>>;
+
+public sealed class GetRisksHandler(
+    IRiskRepository repository,
+    RiskMapper mapper)
+    : IRequestHandler<GetRisksQuery, IReadOnlyList<RiskDto>>
+{
+    public async ValueTask<IReadOnlyList<RiskDto>> Handle(
+        GetRisksQuery query,
+        CancellationToken cancellationToken)
     {
-        public async ValueTask<IEnumerable<RiskDto>> Handle(GetRisksQuery query, CancellationToken cancellationToken)
-        {
-            var risks = await repository.GetAllAsync();
-            return risks.Select(mapper.ToDto).ToArray();
-        }
+        var risks = await repository.ListByProjectAsync(
+            query.ProjectId,
+            cancellationToken);
+
+        return risks.Select(mapper.ToDto).ToArray();
     }
 }

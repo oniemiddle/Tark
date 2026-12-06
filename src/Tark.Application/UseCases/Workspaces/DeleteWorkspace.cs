@@ -1,0 +1,49 @@
+using Mediator;
+
+using Tark.Application.Interfaces;
+using Tark.Application.Interfaces.Repositories;
+using Tark.Application.UseCases.Projects;
+
+namespace Tark.Application.UseCases.Workspaces;
+
+public sealed record DeleteWorkspaceCommand(Guid WorkspaceId)
+    : IRequest<bool>;
+
+public sealed class DeleteWorkspaceHandler(
+    IWorkspaceRepository repository,
+    IProjectRepository projectRepository,
+    ILabelRepository labelRepository,
+    ProjectCascadeDeleter projectCascadeDeleter,
+    IUnitOfWork unitOfWork)
+    : IRequestHandler<DeleteWorkspaceCommand, bool>
+{
+    public async ValueTask<bool> Handle(
+        DeleteWorkspaceCommand command,
+        CancellationToken cancellationToken)
+    {
+        var workspace = await repository.GetByIdAsync(
+            command.WorkspaceId,
+            cancellationToken);
+        if (workspace is null)
+            return false;
+
+        var projects = await projectRepository.ListByWorkspaceAsync(
+            workspace.Id,
+            cancellationToken);
+        foreach (var project in projects)
+        {
+            await projectCascadeDeleter.DeleteAsync(
+                project,
+                cancellationToken);
+        }
+
+        var labels = await labelRepository.ListByWorkspaceAsync(
+            workspace.Id,
+            cancellationToken);
+        foreach (var label in labels)
+            await labelRepository.DeleteAsync(label, cancellationToken);
+
+        await repository.DeleteAsync(workspace, cancellationToken);
+        return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
+    }
+}

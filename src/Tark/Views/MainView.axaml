@@ -25,9 +25,9 @@
   </UserControl.Styles>
   <DockPanel>
     <arc:Sidebar DockPanel.Dock="Left"
-                 SelectedKey="{Binding PageKey}"
-                 x:Name="Nav"
-                 IsFilterVisible="True">
+                 arc:ArcThemeScope.Density="Default"
+                 SelectedKey="{Binding PageKey, Converter={x:Static vm:MainViewModel.PageKeyConverter}}"
+                 x:Name="Nav">
       <arc:Sidebar.Header>
         <StackPanel Orientation="Horizontal"
                     Spacing="10"

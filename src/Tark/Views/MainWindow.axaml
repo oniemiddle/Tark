@@ -9,14 +9,20 @@
                MinWidth="1100"
                MinHeight="600"
                x:Class="Tark.Views.MainWindow"
-               Title="Tark">
+               Title="">
   <arc:ArcWindow.TitleBar>
-    <arc:TitleBar>
-      <arc:TitleBar.Icon>
-        <lucide:LucideIcon Kind="TicketCheck"
-                           Size="14"
-                           VerticalAlignment="Center" />
-      </arc:TitleBar.Icon>
+    <arc:TitleBar Height="42">
+      <arc:TitleBar.LeftContent>
+        <arc:Select Variant="Ghost">
+          <arc:SelectItem>Tark</arc:SelectItem>
+        </arc:Select>
+      </arc:TitleBar.LeftContent>
+      <arc:TitleBar.CenterContent>
+        <arc:SearchField Width="400" />
+      </arc:TitleBar.CenterContent>
+      <arc:TitleBar.RightContent>
+        <arc:ThemeSwitcher />
+      </arc:TitleBar.RightContent>
     </arc:TitleBar>
   </arc:ArcWindow.TitleBar>
 

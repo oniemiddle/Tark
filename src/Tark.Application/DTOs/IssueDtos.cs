@@ -1,5 +1,70 @@
+using Tark.Domain.Enums;
+
 namespace Tark.Application.DTOs;
 
-public record IssueDto(Guid Id, Guid ProjectId, string Title, string? Description, DateTimeOffset CreatedAt);
-public record IssueCreateDto(Guid ProjectId, string Title, string? Description);
-public record IssueUpdateDto(string Title, string? Description);
+public record IssueDto(
+    Guid Id,
+    Guid ProjectId,
+    Guid? ParentId,
+    Guid? StateId,
+    Guid? TypeId,
+    string Name,
+    string? DescriptionJson,
+    string? DescriptionHtml,
+    string? DescriptionStripped,
+    IssuePriority Priority,
+    DateOnly? StartDate,
+    DateOnly? TargetDate,
+    int SequenceId,
+    double? Point,
+    Guid? EstimatePointId,
+    double SortOrder,
+    bool IsCompleted,
+    DateTimeOffset? CompletedAt,
+    bool IsArchived,
+    DateTimeOffset? ArchivedAt,
+    bool IsDraft,
+    string? ExternalSource,
+    string? ExternalId,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? UpdatedAt);
+
+public record IssueCreateDto(
+    Guid ProjectId,
+    Guid? ParentId,
+    Guid? StateId,
+    Guid? TypeId,
+    string Name,
+    string? DescriptionJson,
+    string? DescriptionHtml,
+    string? DescriptionStripped,
+    IssuePriority Priority,
+    DateOnly? StartDate,
+    DateOnly? TargetDate,
+    Guid? EstimatePointId);
+
+public record IssueUpdateDto(
+    string Name,
+    string? DescriptionJson,
+    string? DescriptionHtml,
+    string? DescriptionStripped,
+    IssuePriority Priority,
+    DateOnly? StartDate,
+    DateOnly? TargetDate,
+    Guid? StateId,
+    Guid? TypeId,
+    Guid? EstimatePointId,
+    double? Point,
+    double SortOrder);
+
+public record IssueLinkDto(
+    Guid Id,
+    Guid IssueId,
+    string Title,
+    string Url,
+    DateTimeOffset CreatedAt);
+
+public record IssueLinkCreateDto(
+    Guid IssueId,
+    string Title,
+    string Url);

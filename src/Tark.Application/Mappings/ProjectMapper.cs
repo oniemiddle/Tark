@@ -1,24 +1,24 @@
 using Riok.Mapperly.Abstractions;
 
 using Tark.Application.DTOs;
-using Tark.Domain.Entities;
+using Tark.Domain.Entities.Projects;
 
 namespace Tark.Application.Mappings;
 
-[Mapper]
+[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 public partial class ProjectMapper
 {
     public partial ProjectDto ToDto(Project source);
 
-    [MapperIgnoreTarget(nameof(Project.Id))]
-    [MapperIgnoreTarget(nameof(Project.IsCompleted))]
-    [MapperIgnoreTarget(nameof(Project.CreatedAt))]
-    [MapperIgnoreTarget(nameof(Project.CompletedAt))]
-    public partial Project ToEntity(ProjectUpdateDto source);
-
-    [MapperIgnoreTarget(nameof(Project.Id))]
-    [MapperIgnoreTarget(nameof(Project.IsCompleted))]
-    [MapperIgnoreTarget(nameof(Project.CreatedAt))]
-    [MapperIgnoreTarget(nameof(Project.CompletedAt))]
-    public partial Project ToEntity(ProjectCreateDto source);
+    public Project ToEntity(ProjectCreateDto source)
+    {
+        var project = new Project(
+            source.WorkspaceId,
+            source.Name,
+            source.Identifier,
+            source.Description);
+        project.UpdateAppearance(source.Emoji, source.CoverImage);
+        project.SetTimezone(source.Timezone);
+        return project;
+    }
 }

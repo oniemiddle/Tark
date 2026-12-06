@@ -1,15 +1,34 @@
 using Riok.Mapperly.Abstractions;
+
 using Tark.Application.DTOs;
-using Tark.Domain.Entities;
+using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.Mappings;
 
-[Mapper]
+[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 public partial class IssueMapper
 {
     public partial IssueDto ToDto(Issue source);
 
-    [MapperIgnoreTarget(nameof(Issue.Id))]
-    [MapperIgnoreTarget(nameof(Issue.CreatedAt))]
-    public partial Issue ToEntity(IssueCreateDto source);
+    public Issue ToEntity(IssueCreateDto source, int sequenceId)
+    {
+        var issue = new Issue(
+            source.ProjectId,
+            sequenceId,
+            source.Name,
+            source.ParentId,
+            source.StateId,
+            source.TypeId,
+            source.DescriptionJson);
+
+        issue.UpdateDescription(
+            source.DescriptionJson,
+            source.DescriptionHtml,
+            source.DescriptionStripped);
+        issue.SetPriority(source.Priority);
+        issue.SetDates(source.StartDate, source.TargetDate);
+        issue.SetEstimatePoint(source.EstimatePointId);
+
+        return issue;
+    }
 }

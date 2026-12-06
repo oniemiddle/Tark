@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using Tark.Navigation;
+using Tark.Pages;
 using Tark.ViewModels;
 
 namespace Tark;
@@ -15,7 +17,7 @@ public static class DependencyInjection
 
     private static IServiceCollection AddPages(this IServiceCollection services)
     {
-        services.AddKeyedTransient<ViewModelBase, HomePageViewModel>("home");
+        services.AddKeyedTransient<ViewModelBase, HomePageViewModel>(HomePage.PageKey);
 
         return services;
     }

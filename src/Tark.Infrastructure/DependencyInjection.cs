@@ -5,7 +5,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
 using Tark.Infrastructure.Data;
-using Tark.Infrastructure.Repositories;
+using Tark.Infrastructure.Repositories.Common;
+using Tark.Infrastructure.Repositories.Planning;
+using Tark.Infrastructure.Repositories.Projects;
+using Tark.Infrastructure.Repositories.Risks;
+using Tark.Infrastructure.Repositories.WorkItems;
+using Tark.Infrastructure.Repositories.Workflow;
+using Tark.Infrastructure.Repositories.Workspaces;
 
 namespace Tark.Infrastructure;
 
@@ -15,17 +21,27 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddSingleton(TimeProvider.System);
+
+        services.AddDbContext<AppDbContext>((serviceProvider, options) =>
         {
-            options.UseSqlite(configuration.GetConnectionString("DefaultConnection"));
+            options.UseSqlite(
+                configuration.GetConnectionString("DefaultConnection"));
         });
 
+        services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+
+        services.AddScoped<IWorkspaceRepository, WorkspaceRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
-        services.AddScoped<IMilestoneRepository, MilestoneRepository>();
-        services.AddScoped<IPhaseRepository, PhaseRepository>();
-        services.AddScoped<ITaskItemRepository, TaskItemRepository>();
-        services.AddScoped<IRiskRepository, RiskRepository>();
+        services.AddScoped<IStateRepository, StateRepository>();
+        services.AddScoped<IIssueTypeRepository, IssueTypeRepository>();
+        services.AddScoped<IEstimateRepository, EstimateRepository>();
+        services.AddScoped<IEstimatePointRepository, EstimatePointRepository>();
+        services.AddScoped<ILabelRepository, LabelRepository>();
         services.AddScoped<IIssueRepository, IssueRepository>();
+        services.AddScoped<ICycleRepository, CycleRepository>();
+        services.AddScoped<IModuleRepository, ModuleRepository>();
+        services.AddScoped<IRiskRepository, RiskRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;

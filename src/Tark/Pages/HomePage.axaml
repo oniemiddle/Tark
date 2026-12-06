@@ -14,7 +14,7 @@
                    FontSize="{arc:ArcDesignTokenResource Type2XL}"
                    FontWeight="Medium"
                    Foreground="{arc:ArcDesignTokenResource Foreground}" />
-        <TextBlock Text="Describe what this page is for."
+        <TextBlock Text="Describe what this page is for Home."
                    TextWrapping="Wrap"
                    Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
       </StackPanel>

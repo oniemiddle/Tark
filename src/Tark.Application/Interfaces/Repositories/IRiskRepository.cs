@@ -1,16 +1,10 @@
-using Tark.Domain.Entities;
+using Tark.Domain.Entities.Risks;
 
 namespace Tark.Application.Interfaces.Repositories;
 
-public interface IRiskRepository
+public interface IRiskRepository : IRepository<Risk>
 {
-    Task<IEnumerable<Risk>> GetAllAsync();
-
-    Task<Risk?> GetByIdAsync(Guid id);
-
-    Task AddAsync(Risk entity);
-
-    Task UpdateAsync(Risk entity);
-
-    Task DeleteAsync(Risk entity);
+    Task<IReadOnlyList<Risk>> ListByProjectAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default);
 }

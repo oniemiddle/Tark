@@ -1,16 +1,32 @@
-using Tark.Domain.Entities;
+using Tark.Application.UseCases.Issues;
+using Tark.Domain.Entities.WorkItems;
 
 namespace Tark.Application.Interfaces.Repositories;
 
-public interface IIssueRepository
+public interface IIssueRepository : IRepository<Issue>
 {
-    Task<IEnumerable<Issue>> GetAllAsync();
+    Task<IReadOnlyList<Issue>> ListByProjectAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default);
 
-    Task<Issue?> GetByIdAsync(Guid id);
+    Task<IReadOnlyList<Issue>> ListByCycleAsync(
+        Guid cycleId,
+        CancellationToken cancellationToken = default);
 
-    Task AddAsync(Issue entity);
+    Task<IReadOnlyList<Issue>> ListByModuleAsync(
+        Guid moduleId,
+        CancellationToken cancellationToken = default);
 
-    Task UpdateAsync(Issue entity);
+    Task<IReadOnlyList<Issue>> ListSubIssuesAsync(
+        Guid parentId,
+        CancellationToken cancellationToken = default);
 
-    Task DeleteAsync(Issue entity);
+    Task<int> GetNextSequenceAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<IssueDependencyGraphNode>>
+        GetProjectDependencyGraphAsync(
+            Guid projectId,
+            CancellationToken cancellationToken = default);
 }

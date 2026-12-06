@@ -1,28 +1,30 @@
 using Mediator;
-using Tark.Application.DTOs;
-using Tark.Application.Interfaces.Repositories;
+
 using Tark.Application.Interfaces;
-using Tark.Application.Mappings;
+using Tark.Application.Interfaces.Repositories;
 
-namespace Tark.Application.UseCases.Projects
+namespace Tark.Application.UseCases.Projects;
+
+public sealed record DeleteProjectCommand(Guid ProjectId)
+    : IRequest<bool>;
+
+public sealed class DeleteProjectHandler(
+    IProjectRepository repository,
+    ProjectCascadeDeleter cascadeDeleter,
+    IUnitOfWork unitOfWork)
+    : IRequestHandler<DeleteProjectCommand, bool>
 {
-    public sealed record DeleteProjectCommand(Guid ProjectId) : IRequest<bool>;
-
-    public sealed class DeleteProjectHandler(
-        IProjectRepository repository,
-        IUnitOfWork unitOfWork)
-        : IRequestHandler<DeleteProjectCommand, bool>
+    public async ValueTask<bool> Handle(
+        DeleteProjectCommand command,
+        CancellationToken cancellationToken)
     {
-        public async ValueTask<bool> Handle(
-            DeleteProjectCommand command,
-            CancellationToken cancellationToken)
-        {
-            var project = await repository.GetByIdAsync(command.ProjectId);
-            if (project is null)
-                return false;
+        var project = await repository.GetByIdAsync(
+            command.ProjectId,
+            cancellationToken);
+        if (project is null)
+            return false;
 
-            await repository.DeleteAsync(project);
-            return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
-        }
+        await cascadeDeleter.DeleteAsync(project, cancellationToken);
+        return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
     }
 }

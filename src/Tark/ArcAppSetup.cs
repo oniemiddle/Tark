@@ -5,7 +5,7 @@ using TKCode.Arc.Localization;
 
 namespace Tark;
 
-public static class ArcAppConfiguration
+public static class ArcAppSetup
 {
     public static AppBuilder UseArcApp(this AppBuilder builder) =>
          builder.UseArc(arc =>
@@ -15,6 +15,7 @@ public static class ArcAppConfiguration
                 .WithTheme(theme => theme
                     .Appearance(ArcAppearance.System)
                     .Accent(ArcAccentPreset.Neutral)
+                    .Compact()
                  );
              arc.UseLanguages(
                 defaultLanguage: LanguageTags.ZhCN,

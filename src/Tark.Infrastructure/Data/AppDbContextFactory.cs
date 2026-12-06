@@ -31,6 +31,6 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
             .UseSqlite(connection)
             .Options;
 
-        return new AppDbContext(options);
+        return new AppDbContext(options, TimeProvider.System);
     }
 }

@@ -41,13 +41,15 @@ Handler 协调 Repository 和工作单元；领域规则由 Domain 实体维护�
 
 ## 领域模型
 
-- `Project` 是项目根实体。
-- `Milestone` 属于 Project，`Phase` 必须属于 Milestone，`TaskItem` 必须属于 Phase。
-- 当创建任务时不提供 Milestone 和 Phase，系统会创建或复用默认 Milestone 与默认 Phase。
-- 只管理 Phase 时，省略 Milestone ID，Phase 会关联到该 Project 的默认 Milestone。
-- 同时管理 Milestone 和 Phase 时，创建任务需同时提供两者的 ID。
-- TaskItem 的前置依赖保存在独立关联表中；Application 用例负责检查同一 Project 和循环依赖。
-- SubTask 由 TaskItem 持有，不作为独立聚合管理。
+Tark 是本地项目管理应用：没有用户、成员、角色，也不包含评论、通知等协作功能。
+
+- `Workspace` 是业务组织的根实体，`Project` 必须属于一个 Workspace。
+- `Project` 下包含 `Issue`、`Cycle`、`Module`、`State`、`IssueType`、`Label`、`Estimate` 和 Tark 特有的 `Risk`。
+- `Issue` 是唯一核心工作项，直接属于 Project；子任务使用父子 Issue 表达。
+- `Cycle` 承担时间盒/迭代维度；`Milestone` 已移除。
+- `Module` 负责任务分组，`CycleIssue` 与 `ModuleIssue` 是多对多关联。
+- 工作项依赖使用 `IssueBlocker`，其他关联使用 `IssueRelation`，标签使用 `IssueLabel`。
+- 所有实体使用 UUIDv7 主键、`CreatedAt/UpdatedAt` 和 `DeletedAt` 软删除；没有用户审计字段。
 
 ## 桌面应用架构
 

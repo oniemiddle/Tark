@@ -1,24 +1,32 @@
 using Mediator;
+
 using Tark.Application.DTOs;
 using Tark.Application.Interfaces.Repositories;
-using Tark.Application.Interfaces;
 using Tark.Application.Mappings;
 
-namespace Tark.Application.UseCases.Projects
-{
-    public sealed record GetProjectsQuery : IRequest<IEnumerable<ProjectDto>>;
+namespace Tark.Application.UseCases.Projects;
 
-    public sealed class GetProjectsHandler(
-        IProjectRepository repository,
-        ProjectMapper mapper)
-        : IRequestHandler<GetProjectsQuery, IEnumerable<ProjectDto>>
+public sealed record GetProjectsQuery(Guid? WorkspaceId = null)
+    : IRequest<IReadOnlyList<ProjectDto>>;
+
+public sealed class GetProjectsHandler(
+    IProjectRepository repository,
+    ProjectMapper mapper)
+    : IRequestHandler<GetProjectsQuery, IReadOnlyList<ProjectDto>>
+{
+    public async ValueTask<IReadOnlyList<ProjectDto>> Handle(
+        GetProjectsQuery query,
+        CancellationToken cancellationToken)
     {
-        public async ValueTask<IEnumerable<ProjectDto>> Handle(
-            GetProjectsQuery query,
-            CancellationToken cancellationToken)
-        {
-            var projects = await repository.GetAllAsync();
-            return projects.Select(mapper.ToDto).ToArray();
-        }
+        var projects = query.WorkspaceId.HasValue
+            ? await repository.ListByWorkspaceAsync(
+                query.WorkspaceId.Value,
+                cancellationToken)
+            : await repository.GetAllAsync(cancellationToken);
+
+        return projects
+            .OrderBy(project => project.Name)
+            .Select(mapper.ToDto)
+            .ToArray();
     }
 }
