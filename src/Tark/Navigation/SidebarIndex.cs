@@ -8,14 +8,17 @@ namespace Tark.Navigation;
 internal sealed class SidebarIndex : IDisposable
 {
     private readonly HashSet<INotifyCollectionChanged> _observed = [with(ReferenceEqualityComparer.Instance)];
-    private readonly HashSet<string> _keys = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, SidebarItemViewModel> _items = new(StringComparer.Ordinal);
 
     public SidebarIndex() => Observe(Sections);
 
     public ObservableCollection<SidebarSectionViewModel> Sections { get; } = [];
     public event Action? Changed;
 
-    public string? FindKey(NavigationPath path) => path.Prefixes().FirstOrDefault(_keys.Contains);
+    public string? FindKey(NavigationPath path) => path.Prefixes().FirstOrDefault(_items.ContainsKey);
+
+    public IReadOnlyList<SidebarItemViewModel> Trail(NavigationPath path) =>
+        [.. path.Prefixes().Where(_items.ContainsKey).Reverse().Select(key => _items[key])];
 
     private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs args)
     {
@@ -35,7 +38,7 @@ internal sealed class SidebarIndex : IDisposable
         foreach (var item in items)
         {
             if (!string.IsNullOrWhiteSpace(item.Key))
-                _keys.Add(item.Key);
+                _items.TryAdd(item.Key, item);
             Visit(item.Children);
         }
     }
@@ -54,7 +57,7 @@ internal sealed class SidebarIndex : IDisposable
         foreach (var collection in _observed)
             collection.CollectionChanged -= OnCollectionChanged;
         _observed.Clear();
-        _keys.Clear();
+        _items.Clear();
     }
 
     public void Dispose() => Clear();

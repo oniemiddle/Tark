@@ -20,15 +20,10 @@
                     SelectedValue="{Binding Workspace.Current, Mode=TwoWay}" />
       </arc:TitleBar.LeftContent>
       <arc:TitleBar.CenterContent>
-        <arc:SearchBox Width="400"
-                       OpenOnFocus="True"
-                       CloseOnEscape="True">
-          <arc:SearchBox.PopupContent>
-            <StackPanel>
-              <ScrollViewer />
-            </StackPanel>
-          </arc:SearchBox.PopupContent>
-        </arc:SearchBox>
+        <arc:SearchField Width="360"
+                         IsVisible="{Binding !Board.ShowPlaceholder}"
+                         Placeholder="{Binding Strings.Work_Search^}"
+                         Text="{Binding Board.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
       </arc:TitleBar.CenterContent>
       <arc:TitleBar.RightContent>
         <arc:ThemeSwitcher />

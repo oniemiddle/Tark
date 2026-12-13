@@ -1,74 +1,105 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Tark.ViewModels"
-             xmlns:sys="using:System"
+             xmlns:views="using:Tark.Views"
+             xmlns:tokens="clr-namespace:TKCode.Arc.DesignTokens;assembly=TKCode.Arc.Blocks.App"
              xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
              xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
              x:Class="Tark.Views.MainView"
              x:DataType="vm:MainViewModel">
-  <UserControl.Styles>
-    <Style Selector="arc|Sidebar :is(Control).rail-fade">
-      <Setter Property="Opacity"
-              Value="1" />
-    </Style>
-    <Style Selector="arc|Sidebar:collapsed :is(Control).rail-fade">
-      <Setter Property="Opacity"
-              Value="0" />
-    </Style>
-    <Style Selector="arc|Sidebar:motion-full :is(Control).rail-fade">
-      <Setter Property="Transitions">
-        <Transitions>
-          <DoubleTransition Property="Opacity"
-                            Duration="0:0:0.16" />
-        </Transitions>
-      </Setter>
-    </Style>
-  </UserControl.Styles>
   <DockPanel>
     <arc:Sidebar DockPanel.Dock="Left"
-                 arc:ArcThemeScope.Density="Default"
+                 ExpandedWidth="248"
+                 IsCollapseButtonVisible="False"
+                 IsFilterVisible="False"
                  SelectedKey="{Binding PageHost.SidebarKey, Mode=TwoWay}"
                  SectionsSource="{Binding PageHost.SidebarSections}"
                  SectionHeaderMemberBinding="{Binding Header^, DataType=vm:SidebarSectionViewModel}"
                  SectionItemsMemberBinding="{Binding Children, DataType=vm:SidebarSectionViewModel}"
+                 SectionIsCollapsibleMemberBinding="{Binding IsCollapsible, DataType=vm:SidebarSectionViewModel}"
+                 IsEnabledMemberBinding="{Binding IsEnabled, DataType=vm:SidebarItemViewModel}"
                  LabelMemberBinding="{Binding Header^, DataType=vm:SidebarItemViewModel}"
                  KeyMemberBinding="{Binding Key, DataType=vm:SidebarItemViewModel}"
-                 IconMemberBinding="{Binding Icon, DataType=vm:SidebarItemViewModel}"
+                 IconMemberBinding="{Binding ., Converter={x:Static views:MainView.SidebarIcon}, DataType=vm:SidebarItemViewModel}"
                  BadgeMemberBinding="{Binding Badge, DataType=vm:SidebarItemViewModel}"
                  ChildrenMemberBinding="{Binding Children, DataType=vm:SidebarItemViewModel}"
                  x:Name="Nav">
-      <arc:Sidebar.Header>
-        <StackPanel Orientation="Horizontal"
-                    Spacing="10"
-                    Margin="6,0,0,0">
-          <Border Width="28"
-                  Height="28"
-                  CornerRadius="8"
-                  Background="{arc:ArcDesignTokenResource Foreground}">
-            <lucide:LucideIcon Kind="LayoutDashboard"
-                               Size="14"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Foreground="{arc:ArcDesignTokenResource Background}" />
-          </Border>
-          <TextBlock Classes="rail-fade"
-                     Text="Tark"
-                     VerticalAlignment="Center"
-                     FontWeight="Medium"
-                     Foreground="{arc:ArcDesignTokenResource Foreground}" />
-        </StackPanel>
-      </arc:Sidebar.Header>
+      <arc:Sidebar.Styles>
+        <Style Selector=":is(TemplatedControl) /template/ TextBlock#PART_Label">
+          <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector=":is(TemplatedControl) /template/ TextBlock#PART_Title">
+          <Setter Property="FontWeight" Value="Medium" />
+          <Setter Property="FontSize" Value="13" />
+        </Style>
+      </arc:Sidebar.Styles>
+      <arc:Sidebar.Resources>
+        <ResourceDictionary>
+          <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Dark">
+              <SolidColorBrush x:Key="{x:Static tokens:SidebarTokenKind.PaneFill}">#101011</SolidColorBrush>
+              <SolidColorBrush x:Key="{x:Static tokens:SidebarTokenKind.RowHoverFill}">#1E1E20</SolidColorBrush>
+              <SolidColorBrush x:Key="{x:Static tokens:SidebarTokenKind.RowSelectedFill}">#2A2A2D</SolidColorBrush>
+            </ResourceDictionary>
+          </ResourceDictionary.ThemeDictionaries>
+          <Thickness x:Key="{x:Static tokens:SidebarTokenKind.PanePadding}">10,12</Thickness>
+          <Thickness x:Key="{x:Static tokens:SidebarTokenKind.ListMargin}">0</Thickness>
+          <Thickness x:Key="{x:Static tokens:SidebarTokenKind.RowInlinePadding}">10,0</Thickness>
+          <x:Double x:Key="{x:Static tokens:SidebarTokenKind.RowHeight}">32</x:Double>
+          <x:Double x:Key="{x:Static tokens:SidebarTokenKind.NestedRowHeight}">32</x:Double>
+          <x:Double x:Key="{x:Static tokens:SidebarTokenKind.RowGap}">2</x:Double>
+          <CornerRadius x:Key="{x:Static tokens:SidebarTokenKind.RowRadius}">8</CornerRadius>
+          <x:Double x:Key="{x:Static tokens:SidebarTokenKind.RowFontSize}">14</x:Double>
+          <x:Double x:Key="{x:Static tokens:SidebarTokenKind.RowGlyphSize}">17</x:Double>
+          <x:Double x:Key="{x:Static tokens:SidebarTokenKind.RowGlyphStroke}">1.85</x:Double>
+          <Thickness x:Key="{x:Static tokens:SidebarTokenKind.RowGlyphMargin}">0,0,10,0</Thickness>
+          <Thickness x:Key="{x:Static tokens:SidebarTokenKind.SectionTitleMargin}">0,16,0,2</Thickness>
+          <x:Double x:Key="{x:Static tokens:SidebarTokenKind.SectionHeaderHeight}">28</x:Double>
+          <Thickness x:Key="{x:Static tokens:SidebarTokenKind.ChildrenMargin}">26,0,0,0</Thickness>
+          <Thickness x:Key="{x:Static tokens:SidebarTokenKind.GuideMargin}">18,2,0,2</Thickness>
+        </ResourceDictionary>
+      </arc:Sidebar.Resources>
+      <arc:Sidebar.SectionHeaderTrailingTemplate>
+        <DataTemplate x:DataType="vm:SidebarSectionViewModel">
+          <arc:Button Variant="Ghost"
+                      IsVisible="{Binding LoadFailed}"
+                      Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).ReloadProjectsCommand}"
+                      ToolTip.Tip="{Binding Source={x:Static vm:ViewModelBase.Strings}, Path=MainView_Retry^}">
+            <lucide:LucideIcon Kind="RefreshCw" Size="14" />
+          </arc:Button>
+        </DataTemplate>
+      </arc:Sidebar.SectionHeaderTrailingTemplate>
     </arc:Sidebar>
-    <StackPanel Margin="6,0">
-      <arc:Breadcrumb ItemsSource="{Binding PageHost.BreadcrumbItems}">
+    <Grid RowDefinitions="Auto,*">
+      <Border BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="12,7">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,12,0">
+            <arc:Button Variant="Ghost" Click="ToggleSidebar" ToolTip.Tip="{Binding Strings.Work_Toggle^}">
+              <lucide:LucideIcon Kind="PanelLeft" Size="16" />
+            </arc:Button>
+            <arc:Button Variant="Ghost" Command="{Binding PageHost.GoBackCommand}" ToolTip.Tip="{Binding Strings.Work_Back^}">
+              <lucide:LucideIcon Kind="ChevronLeft" Size="16" />
+            </arc:Button>
+            <arc:Button Variant="Ghost" Command="{Binding PageHost.GoForwardCommand}" ToolTip.Tip="{Binding Strings.Work_Forward^}">
+              <lucide:LucideIcon Kind="ChevronRight" Size="16" />
+            </arc:Button>
+          </StackPanel>
+          <arc:Breadcrumb Grid.Column="1" ItemsSource="{Binding PageHost.SidebarTrail}" VerticalAlignment="Center">
         <arc:Breadcrumb.ItemTemplate>
-          <DataTemplate x:DataType="sys:String">
-            <TextBlock Text="{Binding}" />
+          <DataTemplate x:DataType="vm:SidebarItemViewModel">
+            <TextBlock Text="{Binding Header^}" />
           </DataTemplate>
         </arc:Breadcrumb.ItemTemplate>
-      </arc:Breadcrumb>
-      <ContentControl Content="{Binding PageHost.CurrentPage}"
+          </arc:Breadcrumb>
+          <arc:Button Grid.Column="2" Variant="Ghost" Command="{Binding ReloadProjectsCommand}"
+                      ToolTip.Tip="{Binding Strings.Work_Refresh^}">
+            <lucide:LucideIcon Kind="RefreshCw" Size="15" />
+          </arc:Button>
+        </Grid>
+      </Border>
+      <ContentControl Grid.Row="1" Content="{Binding PageHost.CurrentPage}"
                       RenderTransform="{Binding #Nav.PageShift}" />
-    </StackPanel>
+      <views:WorkEditor DataContext="{Binding Board}" />
+    </Grid>
   </DockPanel>
 </UserControl>

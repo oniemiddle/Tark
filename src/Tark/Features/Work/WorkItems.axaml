@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             xmlns:vm="using:Tark.ViewModels"
+             xmlns:views="using:Tark.Views"
+             x:Class="Tark.Views.WorkItems"
+             x:DataType="vm:WorkspaceBoard">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.overdue">
+      <Setter Property="Foreground" Value="#E05745" />
+    </Style>
+  </UserControl.Styles>
+  <Panel>
+    <Grid IsVisible="{Binding !ShowBoard}" RowDefinitions="Auto,*">
+      <Border Classes="rule" Padding="10">
+        <Grid ColumnDefinitions="100,*,120,84,108" ColumnSpacing="8">
+          <TextBlock Classes="muted" Text="{Binding Strings.Work_Key^}" />
+          <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Strings.Work_Name^}" />
+          <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Strings.Work_State^}" />
+          <TextBlock Grid.Column="3" Classes="muted" Text="{Binding Strings.Work_Priority^}" />
+          <TextBlock Grid.Column="4" Classes="muted" Text="{Binding Strings.Work_Due^}" />
+        </Grid>
+      </Border>
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{Binding ListItems}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <VirtualizingStackPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:WorkRow">
+              <Border Classes="rule">
+                <Button Theme="{DynamicResource WorkButton}" Padding="10,12"
+                        Command="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).EditItemCommand}"
+                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Item.Name}">
+                  <Grid ColumnDefinitions="100,*,120,84,108" ColumnSpacing="8">
+                    <TextBlock Classes="muted" Text="{Binding Key}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
+                    <TextBlock Grid.Column="1" Classes="label" Text="{Binding Item.Name}" ToolTip.Tip="{Binding Item.Name}" />
+                    <Grid Grid.Column="2" ColumnDefinitions="Auto,*" ColumnSpacing="7">
+                      <Ellipse Width="9" Height="9" Fill="{Binding StateBrush}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding StateName}" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <TextBlock Grid.Column="3" Classes="muted" Text="{Binding Priority^}" />
+                    <TextBlock Grid.Column="4" Classes="muted" Classes.overdue="{Binding Overdue}" Text="{Binding Due}" />
+                  </Grid>
+                </Button>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsVisible="{Binding ShowBoard}">
+      <ItemsControl ItemsSource="{Binding Groups}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="14" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:WorkGroup">
+            <Grid Width="{Binding $parent[views:WorkItems].Bounds.Width, Converter={x:Static views:WorkItems.ColumnWidth}}"
+                  RowDefinitions="Auto,*" RowSpacing="8">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="4,14,6,6">
+                <Ellipse Width="10" Height="10" Fill="{Binding Brush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="label" Text="{Binding Name}" />
+                <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Rows.Count}" />
+              </Grid>
+              <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WorkRow">
+                      <Border BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                              Background="{arc:ArcDesignTokenResource Surface}" CornerRadius="8" Margin="0,0,0,8">
+                        <Button Theme="{DynamicResource WorkButton}" Padding="12"
+                                Command="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).EditItemCommand}"
+                                CommandParameter="{Binding}" AutomationProperties.Name="{Binding Item.Name}">
+                          <StackPanel Spacing="8">
+                            <TextBlock Classes="muted" Text="{Binding Key}" />
+                            <TextBlock Classes="label" Text="{Binding Item.Name}" TextWrapping="Wrap" MaxLines="3" />
+                            <Grid ColumnDefinitions="*,Auto">
+                              <TextBlock Classes="muted" Text="{Binding Priority^}" />
+                              <TextBlock Grid.Column="1" Classes="muted" Classes.overdue="{Binding Overdue}" Text="{Binding Due}" />
+                            </Grid>
+                          </StackPanel>
+                        </Button>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

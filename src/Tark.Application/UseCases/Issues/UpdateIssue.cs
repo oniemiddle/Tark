@@ -45,6 +45,8 @@ public sealed class UpdateIssueHandler(
         issue.SetEstimatePoint(dto.EstimatePointId);
         issue.SetPoint(dto.Point);
         issue.SetSortOrder(dto.SortOrder);
+        if (dto.PublishDraft)
+            issue.SetDraft(false);
 
         await repository.UpdateAsync(issue, cancellationToken);
         return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;

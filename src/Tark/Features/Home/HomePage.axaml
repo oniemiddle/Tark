@@ -1,30 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
              xmlns:vm="using:Tark.ViewModels"
+             xmlns:views="using:Tark.Views"
              x:Class="Tark.Pages.HomePage"
              x:DataType="vm:HomePageViewModel">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="28,24,28,28"
-                Spacing="20"
-                MaxWidth="880"
-                HorizontalAlignment="Left">
-      <StackPanel Spacing="4">
-        <TextBlock Text="Home"
-                   FontSize="{arc:ArcDesignTokenResource Type2XL}"
-                   FontWeight="Medium"
-                   Foreground="{arc:ArcDesignTokenResource Foreground}" />
-        <TextBlock Text="Describe what this page is for Home."
-                   TextWrapping="Wrap"
-                   Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
-      </StackPanel>
-
-      <arc:Card Title="Home"
-                Description="This card is bound to HomePageViewModel.">
-        <arc:Button Content="Refresh"
-                    HorizontalAlignment="Left"
-                    Margin="0,12,0,0" />
-      </arc:Card>
-    </StackPanel>
-  </ScrollViewer>
+  <views:WorkSurface DataContext="{Binding Board}" />
 </UserControl>

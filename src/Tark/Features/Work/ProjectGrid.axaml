@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
+             xmlns:vm="using:Tark.ViewModels"
+             xmlns:views="using:Tark.Views"
+             x:Class="Tark.Views.ProjectGrid"
+             x:DataType="vm:WorkspaceBoard">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <ItemsControl ItemsSource="{Binding ProjectRows}" Margin="-6,0" VerticalAlignment="Top">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="{Binding $parent[ItemsControl].Bounds.Width, Converter={x:Static views:ProjectGrid.ColumnCount}}" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ProjectRow">
+          <Button Theme="{DynamicResource WorkButton}" Margin="4" Padding="2"
+                  Command="{Binding $parent[views:ProjectGrid].((vm:WorkspaceBoard)DataContext).OpenProjectCommand}"
+                  CommandParameter="{Binding}" AutomationProperties.Name="{Binding Project.Name}">
+            <Border CornerRadius="8" BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                    Background="{arc:ArcDesignTokenResource Surface}" ClipToBounds="True">
+              <Grid RowDefinitions="96,Auto,Auto">
+                <Border Background="{Binding Cover}">
+                  <Border.OpacityMask>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                      <GradientStop Color="Black" Offset="0.25" />
+                      <GradientStop Color="Transparent" Offset="1" />
+                    </LinearGradientBrush>
+                  </Border.OpacityMask>
+                </Border>
+                <Border Background="{arc:ArcDesignTokenResource Surface}" CornerRadius="7"
+                        HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Width="36" Height="36" Margin="14,14,0,0">
+                  <TextBlock Text="{Binding Icon}" FontSize="21" FontWeight="Medium"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Row="1" Margin="16,0,16,16" Spacing="4">
+                  <TextBlock Classes="label" Text="{Binding Project.Name}" FontSize="16" ToolTip.Tip="{Binding Project.Name}" />
+                  <TextBlock Classes="muted" Text="{Binding Project.Identifier}" />
+                </StackPanel>
+                <Grid Grid.Row="2" Margin="16,0,16,16" RowDefinitions="Auto,Auto" RowSpacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="muted" Text="{Binding Source={x:Static vm:ViewModelBase.Strings}, Path=Work_Done^}" />
+                    <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Progress}" />
+                  </Grid>
+                  <arc:Progress Grid.Row="1" Value="{Binding Percentage}" Height="5" />
+                </Grid>
+              </Grid>
+            </Border>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </ScrollViewer>
+</UserControl>

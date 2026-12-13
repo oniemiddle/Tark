@@ -26,6 +26,7 @@ public partial class IssueMapper
             source.DescriptionHtml,
             source.DescriptionStripped);
         issue.SetPriority(source.Priority);
+        issue.SetDraft(source.IsDraft);
         issue.SetDates(source.StartDate, source.TargetDate);
         issue.SetEstimatePoint(source.EstimatePointId);
 

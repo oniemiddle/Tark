@@ -17,6 +17,7 @@ public interface IProjectQueries
 
 public interface IIssueQueries
 {
+    Task<WorkspaceWork> GetWorkspaceWorkAsync(Guid workspaceId, CancellationToken token);
     Task<IReadOnlyList<IssueDto>> ListAsync(GetIssuesQuery filter, CancellationToken token);
     Task<IReadOnlyList<IssueListItem>> PageAsync(GetIssuePageQuery page, CancellationToken token);
     Task<IssueDto?> FindAsync(Guid id, CancellationToken token);

@@ -39,6 +39,7 @@ public sealed partial class PageHost : ObservableObject, IDisposable
     public string PagePart => Path.RelativeTo(_sidebarKey);
     public IReadOnlyList<string> Segments => Path.Segments;
     public IReadOnlyList<string> BreadcrumbItems => Segments;
+    public IReadOnlyList<SidebarItemViewModel> SidebarTrail => _sidebar.Trail(Path);
     public bool CanGoBack => _history.CanGoBack;
     public bool CanGoForward => _history.CanGoForward;
 
@@ -125,6 +126,7 @@ public sealed partial class PageHost : ObservableObject, IDisposable
         OnPropertyChanged(nameof(PagePart));
         OnPropertyChanged(nameof(Segments));
         OnPropertyChanged(nameof(BreadcrumbItems));
+        OnPropertyChanged(nameof(SidebarTrail));
         OnPropertyChanged(nameof(PageKey));
         OnPropertyChanged(nameof(CurrentPage));
         NotifyHistoryChanged();
@@ -136,6 +138,7 @@ public sealed partial class PageHost : ObservableObject, IDisposable
     {
         if (SetProperty(ref _sidebarKey, _sidebar.FindKey(Path), nameof(SidebarKey)))
             OnPropertyChanged(nameof(PagePart));
+        OnPropertyChanged(nameof(SidebarTrail));
     }
 
     private void NotifyHistoryChanged()

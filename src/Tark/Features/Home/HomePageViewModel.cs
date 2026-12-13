@@ -1,5 +1,6 @@
 namespace Tark.ViewModels;
 
-public class HomePageViewModel : ViewModelBase
+public sealed class HomePageViewModel(WorkspaceBoard board) : ViewModelBase
 {
+    public WorkspaceBoard Board { get; } = board;
 }

@@ -24,6 +24,7 @@ public static partial class DependencyInjection
         }
         services.AddSingleton<IUseCaseDispatcher, UseCaseDispatcher>();
         services.AddSingleton<WorkspaceContext>();
+        services.AddSingleton<WorkspaceBoard>();
         services.AddTransient<ISetupPrompt, SetupWindowService>();
         services.AddTransient<SetupCoordinator>();
 

@@ -41,7 +41,10 @@ public record IssueCreateDto(
     IssuePriority Priority,
     DateOnly? StartDate,
     DateOnly? TargetDate,
-    Guid? EstimatePointId);
+    Guid? EstimatePointId)
+{
+    public bool IsDraft { get; init; }
+}
 
 public record IssueUpdateDto(
     string Name,
@@ -55,7 +58,10 @@ public record IssueUpdateDto(
     Guid? TypeId,
     Guid? EstimatePointId,
     double? Point,
-    double SortOrder);
+    double SortOrder)
+{
+    public bool PublishDraft { get; init; }
+}
 
 public record IssueLinkDto(
     Guid Id,

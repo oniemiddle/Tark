@@ -40,6 +40,24 @@ public sealed class ProjectQueries(AppDbContext db) : IProjectQueries
 
 public sealed class IssueQueries(AppDbContext db) : IIssueQueries
 {
+    public async Task<WorkspaceWork> GetWorkspaceWorkAsync(Guid workspaceId, CancellationToken token)
+    {
+        var projects = db.Projects.Where(p => p.WorkspaceId == workspaceId && p.ArchivedAt == null)
+            .Select(p => p.Id);
+        var items = await db.Issues
+            .Where(i => projects.Contains(i.ProjectId) && i.ArchivedAt == null)
+            .Select(i => new WorkItemSummary(i.Id, i.ProjectId, i.SequenceId, i.Name,
+                i.StateId, i.Priority, i.TargetDate, i.CompletedAt != null, i.IsDraft,
+                i.UpdatedAt ?? i.CreatedAt))
+            .ToListAsync(token);
+        var states = await db.States
+            .Where(s => projects.Contains(s.ProjectId))
+            .OrderBy(s => s.Sequence)
+            .Select(s => new WorkflowState(s.Id, s.ProjectId, s.Name, s.Color, s.Group, s.Sequence))
+            .ToListAsync(token);
+        return new(items, states);
+    }
+
     private static readonly System.Linq.Expressions.Expression<Func<Issue, IssueDto>> Row =
         i => new IssueDto(i.Id, i.ProjectId, i.ParentId, i.StateId, i.TypeId, i.Name,
             i.DescriptionJson, i.DescriptionHtml, i.DescriptionStripped, i.Priority, i.StartDate,
