@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Avalonia.Interactivity;
 
 using Tark.Localization;
+using static Tark.Localization.LocalizedText;
 
 using TKCode.Arc;
 
@@ -80,37 +81,4 @@ public partial class FatalErrorWindow : ArcWindow
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
-
-    private static string Localize(
-        IObservable<string?> resource,
-        string fallback)
-    {
-        try
-        {
-            string? value = null;
-
-            using var subscription = resource.Subscribe(
-                new ActionObserver(current => value = current));
-
-            return string.IsNullOrWhiteSpace(value) ? fallback : value;
-        }
-        catch
-        {
-            return fallback;
-        }
-    }
-
-    private sealed class ActionObserver(
-        Action<string?> onNext) : IObserver<string?>
-    {
-        public void OnCompleted()
-        {
-        }
-
-        public void OnError(Exception error)
-        {
-        }
-
-        public void OnNext(string? value) => onNext(value);
-    }
 }

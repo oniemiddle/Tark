@@ -1,8 +1,8 @@
 using Avalonia.Threading;
-
-using Tark.Localization;
+using Microsoft.Extensions.Logging;
 
 using Tark.Application.DTOs;
+using Tark.Application.UseCases.Workspaces;
 using Tark.ViewModels;
 using Tark.Views;
 
@@ -10,34 +10,38 @@ namespace Tark;
 
 public interface ISetupPrompt
 {
-    Task<SetupDto?> ShowAsync(CancellationToken cancellationToken, string? errorCode = null);
+    Task<bool> ShowAsync(Func<SetupDto, CancellationToken, Task> submit, CancellationToken cancellationToken);
 }
 
-public sealed class SetupWindowService : ISetupPrompt
+public sealed class SetupWindowService(ILogger<SetupWindowService> logger) : ISetupPrompt
 {
-    public async Task<SetupDto?> ShowAsync(CancellationToken cancellationToken, string? errorCode = null)
+    public async Task<bool> ShowAsync(Func<SetupDto, CancellationToken, Task> submit,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var strings = LanguageManager.Instance;
-        var model = new SetupViewModel
+        var model = new SetupViewModel();
+        var window = new SetupWindow { DataContext = model };
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var form = window.StepForm;
+        form.StepValidating += (_, args) => args.Cancel = model.HasErrors;
+        form.CompleteAsync = async token =>
         {
-            Error = errorCode switch
+            model.SaveFailed = false;
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, cancellationToken);
+            await submit(model.GetSetup(), linked.Token);
+        };
+        form.CompleteFailed += (_, args) =>
+        {
+            if (args.Exception is DuplicateWorkspaceSlugException duplicate)
+                model.ReportDuplicate(duplicate.Slug);
+            else if (!cancellationToken.IsCancellationRequested)
             {
-                null => null,
-                "workspace.name_required" => strings.Setup_Required,
-                "workspace.duplicate_slug" => strings.Setup_Duplicate,
-                _ => strings.Setup_Failed
+                logger.LogError(args.Exception, "Failed to save workspace setup.");
+                model.SaveFailed = true;
             }
         };
-        var window = new SetupWindow { DataContext = model };
-        var completion = new TaskCompletionSource<SetupDto?>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        model.OnCompleted += (_, result) =>
-        {
-            completion.TrySetResult(result);
-            window.Close();
-        };
-        window.Closed += (_, _) => completion.TrySetResult(null);
+        form.Completed += (_, _) => window.Close();
+        window.Closed += (_, _) => completion.TrySetResult(form.IsComplete);
         using var registration = cancellationToken.Register(() =>
             Dispatcher.UIThread.Post(() =>
             {
@@ -45,8 +49,8 @@ public sealed class SetupWindowService : ISetupPrompt
                     window.Close();
             }));
         window.Show();
-        var result = await completion.Task;
+        var submitted = await completion.Task;
         cancellationToken.ThrowIfCancellationRequested();
-        return result;
+        return submitted;
     }
 }

@@ -1,5 +1,3 @@
-using CommunityToolkit.Mvvm.Messaging;
-
 using Tark.Navigation;
 using Tark.ViewModels;
 

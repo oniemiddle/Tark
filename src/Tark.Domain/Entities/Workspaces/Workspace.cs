@@ -2,6 +2,9 @@ namespace Tark.Domain.Entities.Workspaces;
 
 public sealed class Workspace : Entity
 {
+    public const int MaxNameLength = 200;
+    public const int MaxSlugLength = 100;
+
     public string Name { get; private set; }
 
     public string Slug { get; private set; }
@@ -47,12 +50,18 @@ public sealed class Workspace : Entity
     private static string NormalizeName(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return name.Trim();
+        name = name.Trim();
+        if (name.Length > MaxNameLength)
+            throw new ArgumentOutOfRangeException(nameof(name), $"Workspace names cannot exceed {MaxNameLength} characters.");
+        return name;
     }
 
-    private static string NormalizeSlug(string slug)
+    public static string NormalizeSlug(string slug)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slug);
-        return slug.Trim().ToLowerInvariant().Replace(' ', '-');
+        slug = slug.Trim().ToLowerInvariant().Replace(' ', '-');
+        if (slug.Length > MaxSlugLength)
+            throw new ArgumentOutOfRangeException(nameof(slug), $"Workspace slugs cannot exceed {MaxSlugLength} characters.");
+        return slug;
     }
 }

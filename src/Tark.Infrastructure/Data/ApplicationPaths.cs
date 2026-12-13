@@ -19,7 +19,6 @@ public sealed class ApplicationPaths(string root) : IApplicationPaths
     public string DataDirectory { get; } = Path.GetFullPath(root);
     public string DatabaseFile => Path.Combine(DataDirectory, "db.sqlite");
     public string LogsDirectory => Path.Combine(DataDirectory, "logs");
-    public string BackupsDirectory => Path.Combine(DataDirectory, "backups");
 
     public static string Resolve(string? configured, IApplicationPaths paths) =>
         string.IsNullOrWhiteSpace(configured)

@@ -3,6 +3,7 @@ using Mediator;
 using Tark.Application.DTOs;
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
+using Tark.Application.UseCases.Workspaces;
 using Tark.Domain;
 using Tark.Domain.Entities.Workspaces;
 
@@ -29,16 +30,13 @@ public sealed class CompleteSetupHandler(
         }
 
         if (settings.IsSetupCompleted)
-            throw new BusinessException("setup.already_completed");
+            throw new SetupAlreadyCompletedException();
 
         var workspaceName = request.Setup.FirstWorkspace;
 
-        if (string.IsNullOrWhiteSpace(workspaceName))
-            throw new BusinessException("workspace.name_required");
-
         var workspace = new Workspace(workspaceName, workspaceName);
         if (await workspaceRepository.SlugExistsAsync(workspace.Slug, null, cancellationToken))
-            throw new BusinessException("workspace.duplicate_slug");
+            throw new DuplicateWorkspaceSlugException(workspace.Slug);
 
         await workspaceRepository.AddAsync(
             workspace,
@@ -47,6 +45,7 @@ public sealed class CompleteSetupHandler(
         // Both repositories share the scoped DbContext, so a single save commits
         // the workspace and the setup flag together.
         settings.IsSetupCompleted = true;
+        settings.LastWorkspaceId = workspace.Id;
 
         var result = await unitOfWork.SaveChangesAsync(cancellationToken);
         if (result <= 0)

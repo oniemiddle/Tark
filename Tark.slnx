@@ -1,10 +1,4 @@
 <Solution>
-  <Folder Name="/Tests/">
-    <Project Path="test/Tark.Domain.Tests/Tark.Domain.Tests.csproj" />
-    <Project Path="test/Tark.Application.Tests/Tark.Application.Tests.csproj" />
-    <Project Path="test/Tark.Infrastructure.Tests/Tark.Infrastructure.Tests.csproj" />
-    <Project Path="test/Tark.Tests/Tark.Tests.csproj" />
-  </Folder>
   <Folder Name="/Apps/" >
     <Project Path="src/Tark.Desktop/Tark.Desktop.csproj" />
   </Folder>

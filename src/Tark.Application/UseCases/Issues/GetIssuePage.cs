@@ -13,8 +13,9 @@ public sealed class GetIssuePageHandler(IIssueQueries queries)
     public async ValueTask<IReadOnlyList<IssueListItem>> Handle(
         GetIssuePageQuery page, CancellationToken token)
     {
-        if (page.Offset < 0 || page.Limit is < 1 or > 500)
-            throw new BusinessException("issue.invalid_page");
+        ArgumentOutOfRangeException.ThrowIfNegative(page.Offset, nameof(page.Offset));
+        if (page.Limit is < 1 or > 500)
+            throw new ArgumentOutOfRangeException(nameof(page.Limit), page.Limit, "Page size must be between 1 and 500.");
         return await queries.PageAsync(page, token);
     }
 }

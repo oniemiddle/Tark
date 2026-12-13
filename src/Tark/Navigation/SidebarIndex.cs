@@ -1,119 +1,61 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+
 using Tark.ViewModels;
 
 namespace Tark.Navigation;
 
 internal sealed class SidebarIndex : IDisposable
 {
-    private readonly HashSet<INotifyCollectionChanged> _observedCollections =
-        new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<INotifyCollectionChanged> _observed = [with(ReferenceEqualityComparer.Instance)];
+    private readonly HashSet<string> _keys = [with(StringComparer.Ordinal)];
 
-    public ObservableCollection<SidebarSectionViewModel> SidebarSections { get; } = [];
-    public IReadOnlySet<string> Keys { get; private set; } = new HashSet<string>();
+    public SidebarIndex() => Observe(Sections);
+
+    public ObservableCollection<SidebarSectionViewModel> Sections { get; } = [];
     public event Action? Changed;
 
-    public SidebarIndex() => RefreshSidebarSubscriptions();
+    public string? FindKey(NavigationPath path) => path.Prefixes().FirstOrDefault(_keys.Contains);
 
-    private void RefreshSidebarSubscriptions()
+    private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs args)
     {
-        foreach (var collection in _observedCollections)
-        {
-            collection.CollectionChanged -= OnSidebarCollectionChanged;
-        }
+        Clear();
+        Observe(Sections);
+        foreach (var section in Sections)
+            Visit(section.Children);
 
-        _observedCollections.Clear();
-
-        ObserveSections(SidebarSections);
-        Keys = GetSidebarKeySet();
-    }
-
-    private void ObserveSections(
-        ObservableCollection<SidebarSectionViewModel> sections)
-    {
-        ObserveCollection(sections);
-
-        foreach (var section in sections)
-        {
-            if (section.Children is not null)
-            {
-                ObserveItems(section.Children);
-            }
-        }
-    }
-
-    private void ObserveItems(
-        ObservableCollection<SidebarItemViewModel> items)
-    {
-        ObserveCollection(items);
-
-        foreach (var item in items)
-        {
-            if (item.Children is not null)
-            {
-                ObserveItems(item.Children);
-            }
-        }
-    }
-
-    private void ObserveCollection(INotifyCollectionChanged collection)
-    {
-        if (!_observedCollections.Add(collection))
-        {
-            return;
-        }
-
-        collection.CollectionChanged += OnSidebarCollectionChanged;
-    }
-
-    private void OnSidebarCollectionChanged(
-        object? sender,
-        NotifyCollectionChangedEventArgs e)
-    {
-        RefreshSidebarSubscriptions();
         Changed?.Invoke();
     }
 
-
-
-    private HashSet<string> GetSidebarKeySet()
+    private void Visit(ObservableCollection<SidebarItemViewModel>? items)
     {
-        var keys = new HashSet<string>(StringComparer.Ordinal);
+        if (items is null || !Observe(items))
+            return;
 
-        void Visit(IEnumerable<SidebarItemViewModel>? items)
+        foreach (var item in items)
         {
-            if (items is null)
-            {
-                return;
-            }
-
-            foreach (var item in items)
-            {
-                if (!string.IsNullOrWhiteSpace(item.Key))
-                {
-                    keys.Add(item.Key);
-                }
-
-                Visit(item.Children);
-            }
+            if (!string.IsNullOrWhiteSpace(item.Key))
+                _keys.Add(item.Key);
+            Visit(item.Children);
         }
-
-        foreach (var section in SidebarSections)
-        {
-            Visit(section.Children);
-        }
-
-        return keys;
     }
 
-
-    public void Dispose()
+    private bool Observe(INotifyCollectionChanged collection)
     {
-        foreach (var collection in _observedCollections)
-        {
-            collection.CollectionChanged -= OnSidebarCollectionChanged;
-        }
+        if (!_observed.Add(collection))
+            return false;
 
-        _observedCollections.Clear();
+        collection.CollectionChanged += OnCollectionChanged;
+        return true;
     }
+
+    private void Clear()
+    {
+        foreach (var collection in _observed)
+            collection.CollectionChanged -= OnCollectionChanged;
+        _observed.Clear();
+        _keys.Clear();
+    }
+
+    public void Dispose() => Clear();
 }

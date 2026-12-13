@@ -20,9 +20,6 @@ public sealed class CreateWorkspaceHandler(
         CreateWorkspaceCommand command,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(command.Workspace.Name) || string.IsNullOrWhiteSpace(command.Workspace.Slug))
-            throw new BusinessException("workspace.name_required");
-
         var workspace = mapper.ToEntity(command.Workspace);
 
         if (await repository.SlugExistsAsync(
@@ -30,7 +27,7 @@ public sealed class CreateWorkspaceHandler(
                 null,
                 cancellationToken))
         {
-            throw new BusinessException("workspace.duplicate_slug");
+            throw new DuplicateWorkspaceSlugException(workspace.Slug);
         }
 
         await repository.AddAsync(workspace, cancellationToken);

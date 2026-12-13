@@ -5,7 +5,7 @@ using Serilog;
 
 namespace Tark.Diagnostics;
 
-public static class LoggingHostExtensions
+internal static class LoggingHostExtensions
 {
     /// <summary>
     /// Makes the host's <see cref="ILogger{T}"/> infrastructure write into the
@@ -16,7 +16,7 @@ public static class LoggingHostExtensions
     public static IHostApplicationBuilder AddTarkLogging(
         this IHostApplicationBuilder builder)
     {
-        AppLog.EnsureInitialized();
+        AppLog.Initialize();
 
         builder.Logging.ClearProviders();
         builder.Logging.SetMinimumLevel(LogLevel.Trace);

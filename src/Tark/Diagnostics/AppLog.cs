@@ -2,262 +2,131 @@ using System.Diagnostics;
 using System.Reflection;
 
 using Serilog;
+using Serilog.Core;
+using Serilog.Debugging;
 using Serilog.Events;
+using Serilog.Sinks.SystemConsole.Themes;
+
+using Tark.Infrastructure.Data;
+
+using AvaloniaLevel = Avalonia.Logging.LogEventLevel;
 
 namespace Tark.Diagnostics;
 
-/// <summary>
-/// Owns the single Serilog pipeline of the application. Created once from
-/// <c>Program.Main</c>, before Avalonia starts, and shared by the host's logging
-/// infrastructure so that every component writes to the same sinks.
-/// </summary>
+/// <summary>Owns the logger shared by the entry point, Avalonia and the host.</summary>
 public static class AppLog
 {
+    private const string Template = "[{Timestamp:HH:mm:ss} {Level:u3}] [{SourceContext}{AvaloniaSource}] {Message:lj}{NewLine}{Exception}";
+    private const string FileTemplate = "[{Timestamp:HH:mm:ss} {Level:u3}] [{SourceContext}{AvaloniaSource}] {Message:lj}{NewLine}{Exception}";
+    private static readonly AnsiConsoleTheme LevelTheme = new(new Dictionary<ConsoleThemeStyle, string>
+    {
+        [ConsoleThemeStyle.LevelVerbose] = "\e[37m",
+        [ConsoleThemeStyle.LevelDebug] = "\e[37m",
+        [ConsoleThemeStyle.LevelInformation] = "\e[32m",
+        [ConsoleThemeStyle.LevelWarning] = "\e[93m",
+        [ConsoleThemeStyle.LevelError] = "\e[31m",
+        [ConsoleThemeStyle.LevelFatal] = "\e[97;41m"
+    });
+
     private static readonly Lock Gate = new();
-    private static int s_initialized;
-    private static int s_shutdown;
+    private static bool s_initialized;
 
-    /// <summary>
-    /// The application-wide Serilog logger. Valid before the DI host exists.
-    /// </summary>
-    public static ILogger Logger { get; private set; } = new LoggerConfiguration().CreateLogger();
+    internal static ILogger Logger => Log.Logger;
+    internal static string? LogDirectory { get; private set; }
+    internal static AvaloniaSerilogSink? AvaloniaSink { get; private set; }
 
-    /// <summary>
-    /// The directory receiving the rolling log files, or <see langword="null"/>
-    /// when file logging could not be initialized.
-    /// </summary>
-    public static string? LogDirectory { get; private set; }
-
-    /// <summary>
-    /// Bridges Avalonia's internal logging to Serilog.
-    /// </summary>
-    public static AvaloniaSerilogSink? AvaloniaSink { get; private set; }
-
-    /// <summary>
-    /// Creates the Serilog pipeline. Safe to call more than once.
-    /// </summary>
     public static void Initialize()
     {
         lock (Gate)
         {
-            if (s_initialized != 0)
-            {
+            if (s_initialized)
                 return;
-            }
 
-            s_initialized = 1;
-
+            GlobalExceptionHandlers.AttachProcess();
+            s_initialized = true;
             try
             {
-                Configure();
-                GlobalExceptionHandlers.RegisterProcessHandlers();
-
-                Logger
-                    .ForContext("SourceContext", "Tark.Bootstrap")
-                    .Information(
-                        "Tark {Version} starting; content root {ContentRoot}; logs {LogDirectory}",
-                        GetVersion(),
-                        AppContext.BaseDirectory,
-                        LogDirectory ?? "(file logging unavailable)");
+                SelfLog.Enable(Console.Error);
+                Log.Logger = CreateLogger();
+                AvaloniaSink = new AvaloniaSerilogSink(Logger, ReadLevel("TARK_LOG_AVALONIA", AvaloniaLevel.Warning));
+                Logger.ForContext("SourceContext", "Tark.Bootstrap").Information(
+                    "Tark {Version} starting at {ContentRoot}, logs {LogDirectory}",
+                    Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "unknown",
+                    AppContext.BaseDirectory, LogDirectory ?? "(file logging unavailable)");
             }
-            catch (Exception ex)
+            catch (Exception error)
             {
-                // Logging must never prevent the application from starting.
-                Debug.WriteLine($"[AppLog] Initialization failed: {ex}");
+                Debug.WriteLine($"[AppLog] Initialization failed: {error}");
             }
         }
     }
 
-    /// <summary>
-    /// Creates the pipeline on demand (design mode, tests, early error paths).
-    /// </summary>
-    public static void EnsureInitialized() => Initialize();
-
-    /// <summary>
-    /// Logs a fatal failure through the shared logger.
-    /// </summary>
-    public static void Fatal(Exception exception, string message)
-    {
-        try
-        {
-            Logger
-                .ForContext(
-                    "SourceContext",
-                    "Tark.Diagnostics.FatalErrorReporter")
-                .Fatal(exception, "{Message}", message);
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"[AppLog] Failed to write fatal log: {ex}");
-        }
-    }
-
-    /// <summary>
-    /// Flushes and closes the sinks. Safe to call more than once.
-    /// </summary>
     public static void Shutdown()
     {
-        if (Interlocked.Exchange(ref s_shutdown, 1) != 0)
+        lock (Gate)
         {
-            return;
-        }
+            if (!s_initialized)
+                return;
 
-        try
-        {
-            Log.CloseAndFlush();
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"[AppLog] Failed to shut down logging: {ex}");
+            s_initialized = false;
+            GlobalExceptionHandlers.DetachProcess();
+            if (AvaloniaSink is not null && ReferenceEquals(Avalonia.Logging.Logger.Sink, AvaloniaSink))
+                Avalonia.Logging.Logger.Sink = null;
+            AvaloniaSink = null;
+            LogDirectory = null;
+            try { Log.CloseAndFlush(); }
+            catch (Exception error) { Debug.WriteLine($"[AppLog] Flush failed: {error}"); }
+            finally { SelfLog.Disable(); }
         }
     }
 
-    private static void Configure()
+    private static Logger CreateLogger()
     {
-        Serilog.Debugging.SelfLog.Enable(Console.Error);
-
-        var minimumLevel = ParseLevel(
-            ReadEnvironmentVariable("TARK_LOG_LEVEL"),
-            LogEventLevel.Information);
-
         var configuration = new LoggerConfiguration()
-            .MinimumLevel.Is(minimumLevel)
+            .MinimumLevel.Is(ReadLevel("TARK_LOG_LEVEL", LogEventLevel.Information))
             .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
-            .MinimumLevel.Override(
-                "Microsoft.EntityFrameworkCore.Database.Command",
-                LogEventLevel.Information)
+            .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Information)
             .MinimumLevel.Override("System", LogEventLevel.Warning)
             .Enrich.FromLogContext()
-            .WriteTo.Console(
-                formatter: new MelLogEventFormatter(
-                    includeTimestamp: false,
-                    useColors: true));
+            .WriteTo.Console(outputTemplate: Template, theme: LevelTheme, applyThemeToRedirectedOutput: true);
 
-        var logDirectory = ResolveLogDirectory();
-
-        if (logDirectory is not null)
-        {
-            LogDirectory = logDirectory;
-
-            configuration = configuration.WriteTo.File(
-                new MelLogEventFormatter(includeTimestamp: true),
-                Path.Combine(logDirectory, "tark-.log"),
-                rollingInterval: RollingInterval.Day,
-                retainedFileCountLimit: ParsePositiveInt(
-                    ReadEnvironmentVariable("TARK_LOG_RETAIN_DAYS"),
-                    7),
-                fileSizeLimitBytes: 128 * 1024 * 1024,
-                rollOnFileSizeLimit: true,
-                shared: true);
-        }
-
-        Logger = configuration.CreateLogger();
-        Log.Logger = Logger;
-
-        AvaloniaSink = new AvaloniaSerilogSink(
-            Logger,
-            ParseAvaloniaLevel(
-                ReadEnvironmentVariable("TARK_LOG_AVALONIA"),
-                Avalonia.Logging.LogEventLevel.Warning));
-    }
-
-    private static string? ResolveLogDirectory()
-    {
-        var candidates = new List<string>();
-
-        var configured = ReadEnvironmentVariable("TARK_LOG_DIR");
-
-        if (!string.IsNullOrWhiteSpace(configured))
-        {
-            candidates.Add(configured);
-        }
-
-        var localAppData = Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData);
-
-        if (!string.IsNullOrWhiteSpace(localAppData))
-        {
-            candidates.Add(Tark.Infrastructure.Data.ApplicationPaths.Default.LogsDirectory);
-        }
-
-        candidates.Add(Path.Combine(AppContext.BaseDirectory, "logs"));
-
-        foreach (var candidate in candidates)
+        var retention = int.TryParse(Environment.GetEnvironmentVariable("TARK_LOG_RETAIN_DAYS"), out var count)
+            && count > 0 ? count : 7;
+        foreach (var path in LogDirectories())
         {
             try
             {
-                Directory.CreateDirectory(candidate);
-                return Path.GetFullPath(candidate);
+                var directory = Directory.CreateDirectory(path).FullName;
+                configuration.WriteTo.File(Path.Combine(directory, "tark-.log"),
+                    outputTemplate: FileTemplate,
+                    rollingInterval: RollingInterval.Day,
+                    retainedFileCountLimit: retention,
+                    fileSizeLimitBytes: 128 * 1024 * 1024,
+                    rollOnFileSizeLimit: true,
+                    shared: true);
+                LogDirectory = directory;
+                break;
             }
-            catch (Exception ex)
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException
+                or ArgumentException or NotSupportedException)
             {
-                Debug.WriteLine(
-                    $"[AppLog] Cannot use log directory '{candidate}': {ex.Message}");
+                Debug.WriteLine($"[AppLog] Cannot use '{path}': {error.Message}");
             }
         }
 
-        return null;
+        return configuration.CreateLogger();
     }
 
-    private static LogEventLevel ParseLevel(
-        string? value,
-        LogEventLevel fallback)
+    private static IEnumerable<string> LogDirectories()
     {
-        if (Enum.TryParse<LogEventLevel>(
-                value,
-                ignoreCase: true,
-                out var level))
-        {
-            return level;
-        }
-
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            Debug.WriteLine(
-                $"[AppLog] Ignoring invalid log level '{value}'.");
-        }
-
-        return fallback;
+        if (Environment.GetEnvironmentVariable("TARK_LOG_DIR")?.Trim() is { Length: > 0 } configured)
+            yield return configured;
+        if (!string.IsNullOrWhiteSpace(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))
+            yield return ApplicationPaths.Default.LogsDirectory;
+        yield return Path.Combine(AppContext.BaseDirectory, "logs");
     }
 
-    private static Avalonia.Logging.LogEventLevel ParseAvaloniaLevel(
-        string? value,
-        Avalonia.Logging.LogEventLevel fallback)
-    {
-        if (Enum.TryParse<Avalonia.Logging.LogEventLevel>(
-                value,
-                ignoreCase: true,
-                out var level))
-        {
-            return level;
-        }
-
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            Debug.WriteLine(
-                $"[AppLog] Ignoring invalid Avalonia log level '{value}'.");
-        }
-
-        return fallback;
-    }
-
-    private static int ParsePositiveInt(string? value, int fallback)
-    {
-        return int.TryParse(value, out var parsed) && parsed > 0
-            ? parsed
-            : fallback;
-    }
-
-    private static string? ReadEnvironmentVariable(string name)
-    {
-        var value = Environment.GetEnvironmentVariable(name);
-        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    }
-
-    private static string GetVersion()
-    {
-        var assembly = Assembly.GetEntryAssembly();
-
-        return assembly?.GetName().Version?.ToString(3) ?? "unknown";
-    }
+    private static T ReadLevel<T>(string name, T fallback) where T : struct, Enum =>
+        Enum.TryParse<T>(Environment.GetEnvironmentVariable(name), ignoreCase: true, out var level)
+            && Enum.IsDefined(level) ? level : fallback;
 }

@@ -1,3 +1,4 @@
+using Tark.Application.DTOs;
 using Tark.Navigation;
 using Tark.Services;
 
@@ -8,9 +9,9 @@ public sealed class MainViewModel(PageHost pageHost, WorkspaceContext workspace)
     public PageHost PageHost { get; } = pageHost;
     public WorkspaceContext Workspace { get; } = workspace;
 
-    public async Task InitializeAsync(CancellationToken token = default)
+    public async Task InitializeAsync(StartupStateDto state, CancellationToken token = default)
     {
-        await Workspace.InitializeAsync(token);
+        await Workspace.InitializeAsync(state.Workspaces, state.LastWorkspaceId, token);
         if (PageHost.SidebarSections.Count == 0)
         {
             PageHost.SidebarSections.Add(new SidebarSectionViewModel

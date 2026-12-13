@@ -11,14 +11,14 @@ public sealed class IssueWorkflowService(IStateRepository states, TimeProvider t
         if (!stateId.HasValue) return null;
         var state = await states.GetByIdAsync(stateId.Value, token);
         if (state is null || state.ProjectId != projectId)
-            throw new BusinessException("issue.invalid_state");
+            throw new ArgumentException("State must belong to the project.", nameof(stateId));
         return state;
     }
 
     public void Apply(Issue issue, State? state)
     {
         if (state is not null && state.ProjectId != issue.ProjectId)
-            throw new BusinessException("issue.invalid_state");
+            throw new ArgumentException("State must belong to the issue project.", nameof(state));
         issue.ChangeState(state?.Id, state?.Group, time.GetUtcNow());
     }
 
@@ -29,7 +29,8 @@ public sealed class IssueWorkflowService(IStateRepository states, TimeProvider t
             ? options.FirstOrDefault(x => x.Group == StateGroup.Completed)
             : options.FirstOrDefault(x => x.Group == StateGroup.Unstarted)
                 ?? options.FirstOrDefault(x => x.Group == StateGroup.Backlog);
-        Apply(issue, target ?? throw new BusinessException(
-            completed ? "issue.no_completed_state" : "issue.no_reopen_state"));
+        Apply(issue, target ?? throw new InvalidOperationException(completed
+            ? "The project has no completed state."
+            : "The project has no unstarted or backlog state."));
     }
 }

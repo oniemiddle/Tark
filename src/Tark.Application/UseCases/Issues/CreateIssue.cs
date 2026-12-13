@@ -28,7 +28,7 @@ public sealed class CreateIssueHandler(
         var project = await projectRepository.GetByIdAsync(
             dto.ProjectId,
             cancellationToken)
-            ?? throw new BusinessException("issue.invalid_project");
+            ?? throw new KeyNotFoundException($"Project '{dto.ProjectId}' was not found.");
 
         await validator.ValidateAsync(project.Id, dto.ParentId, dto.TypeId, dto.EstimatePointId, cancellationToken);
         var state = await workflow.ResolveAsync(project.Id, dto.StateId ?? project.DefaultStateId, cancellationToken);

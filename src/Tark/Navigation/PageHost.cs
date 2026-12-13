@@ -1,4 +1,3 @@
-
 using System.Collections.ObjectModel;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -10,231 +9,175 @@ using Tark.ViewModels;
 
 namespace Tark.Navigation;
 
-/// <summary>
-/// Owns the navigation state of the shell: the current path, the page resolved for it
-/// and the back/forward history.
-/// </summary>
 public sealed partial class PageHost : ObservableObject, IDisposable
 {
-    private readonly PageResolver _resolver;
-    private readonly SidebarIndex _sidebar = new();
-    private readonly NavigationHistory _history = new();
-    private CancellationTokenSource? _pageLifetime;
-    private readonly ILogger<PageHost> _logger;
-    private NavigationPath _navigationPath = NavigationPath.Empty;
-
-    public PageHost(
-        ViewModelFactory viewModels,
-        ILogger<PageHost> logger)
+    private sealed record ActivePage(NavigationPath Path, string Key, ViewModelBase Model)
     {
-        _resolver = new PageResolver(viewModels);
-        _logger = logger;
-
-        _sidebar.Changed += OnSidebarChanged;
-
-        GoBackCommand = new RelayCommand(
-            GoBack,
-            () => CanGoBack);
-
-        GoForwardCommand = new RelayCommand(
-            GoForward,
-            () => CanGoForward);
+        public CancellationTokenSource Lifetime { get; } = new();
     }
 
-    /// <summary>
-    /// The hierarchical Sidebar definition.
-    /// </summary>
-    public ObservableCollection<SidebarSectionViewModel> SidebarSections => _sidebar.SidebarSections;
+    private readonly PageResolver _resolver;
+    private readonly ILogger<PageHost> _logger;
+    private readonly SidebarIndex _sidebar = new();
+    private readonly NavigationHistory _history = new();
+    private ActivePage? _active;
+    private string? _sidebarKey;
+    private bool _disposed;
+
+    public PageHost(PageResolver resolver, ILogger<PageHost> logger)
+    {
+        _resolver = resolver;
+        _logger = logger;
+        _sidebar.Changed += OnSidebarChanged;
+    }
+
+    private NavigationPath Path => _active?.Path ?? NavigationPath.Empty;
+
+    public ObservableCollection<SidebarSectionViewModel> SidebarSections => _sidebar.Sections;
+    public string? PageKey => _active?.Key;
+    public ViewModelBase? CurrentPage => _active?.Model;
+    public string PagePart => Path.RelativeTo(_sidebarKey);
+    public IReadOnlyList<string> Segments => Path.Segments;
+    public IReadOnlyList<string> BreadcrumbItems => Segments;
+    public bool CanGoBack => _history.CanGoBack;
+    public bool CanGoForward => _history.CanGoForward;
 
     public string CurrentPath
     {
-        get => _navigationPath.FullPath;
+        get => Path.FullPath;
         set
         {
-            if (!NavigateTo(value))
-            {
-                OnPropertyChanged(nameof(CurrentPath));
-            }
+            if (!_disposed && !NavigateTo(value))
+                OnPropertyChanged();
         }
     }
 
     public string? SidebarKey
     {
-        get => _navigationPath.SidebarPart;
+        get => _sidebarKey;
         set
         {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return;
-            }
-
-            if (!NavigateTo(value))
-            {
-                OnPropertyChanged(nameof(SidebarKey));
-            }
+            if (!_disposed && !string.IsNullOrWhiteSpace(value) && !NavigateTo(value))
+                OnPropertyChanged();
         }
     }
-
-    [ObservableProperty]
-    public partial string? PageKey { get; private set; }
-
-    [ObservableProperty]
-    public partial ViewModelBase? CurrentPage { get; private set; }
-
-    public string PagePart => _navigationPath.PagePart;
-
-    public IReadOnlyList<string> Segments =>
-        CurrentPath.Length == 0
-            ? []
-            : CurrentPath.Split('/');
-
-    public ObservableCollection<string> BreadcrumbItems { get; } = [];
-
-    public bool CanGoBack => _history.Back.Count > 0;
-
-    public bool CanGoForward => _history.Forward.Count > 0;
-
-    public IRelayCommand GoBackCommand { get; }
-
-    public IRelayCommand GoForwardCommand { get; }
 
     public bool NavigateTo(string? path)
     {
-        var normalizedPath = NavigationPath.Normalize(path);
-        if (normalizedPath.Length == 0)
-            return false;
-        if (CurrentPath == normalizedPath)
-            return true;
-        if (!_resolver.TryResolve(normalizedPath, out var pageKey, out var page))
-        {
-            _logger.LogDebug("Ignored unresolvable path '{Path}'.", path);
-            return false;
-        }
-        _history.Record(CurrentPath);
-        Apply(normalizedPath, pageKey, page);
-
-        _logger.LogDebug(
-            "Navigated to '{Path}' (page '{PageKey}').",
-            normalizedPath,
-            pageKey);
-
-        return true;
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return NavigationPath.TryParse(path, out var target)
+            && (target.FullPath == CurrentPath || TryNavigate(target, NavigationDirection.New));
     }
 
-    public void GoBack() =>
-        NavigateHistory(_history.Back, _history.Forward);
+    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    public void GoBack() => NavigateHistory(NavigationDirection.Back);
 
-    public void GoForward() =>
-        NavigateHistory(_history.Forward, _history.Back);
+    [RelayCommand(CanExecute = nameof(CanGoForward))]
+    public void GoForward() => NavigateHistory(NavigationDirection.Forward);
 
     public void ClearHistory()
     {
         _history.Clear();
-
         NotifyHistoryChanged();
     }
 
-    private bool NavigateHistory(
-        Stack<string> source,
-        Stack<string> destination)
+    private void NavigateHistory(NavigationDirection direction)
     {
-        while (source.TryPop(out var path))
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        while (_history.Peek(direction) is { } target)
         {
-            if (!_resolver.TryResolve(path, out var pageKey, out var page))
-            {
-                _logger.LogDebug(
-                    "Skipping unresolvable history entry '{Path}'.",
-                    path);
-
-                continue;
-            }
-
-            if (CurrentPath.Length > 0)
-            {
-                destination.Push(CurrentPath);
-            }
-
-            Apply(path, pageKey, page);
-
-            return true;
+            if (TryNavigate(target, direction))
+                return;
+            _history.Skip(direction);
         }
 
         NotifyHistoryChanged();
-
-        return false;
     }
 
-    private void Apply(
-        string path,
-        string pageKey,
-        ViewModelBase page)
+    private bool TryNavigate(NavigationPath target, NavigationDirection direction)
     {
-        ReleasePage();
-        _pageLifetime = new CancellationTokenSource();
-        page.Activate(_pageLifetime.Token);
-        UpdateNavigationPath(path);
-
-        UpdateBreadcrumbItems();
-
-        PageKey = pageKey;
-        CurrentPage = page;
-
-        NotifyHistoryChanged();
-    }
-
-    private void UpdateNavigationPath(string path)
-    {
-        var newPath = NavigationPath.Parse(path, _sidebar.Keys);
-
-        if (_navigationPath == newPath)
+        if (!_resolver.TryResolve(target, out var key, out var model))
         {
-            return;
+            UnknownPath(target.FullPath);
+            return false;
         }
 
-        _navigationPath = newPath;
+        var next = new ActivePage(target, key, model);
+        try
+        {
+            model.Activate(next.Lifetime.Token);
+        }
+        catch
+        {
+            Release(next);
+            throw;
+        }
+
+        var previous = _active;
+        _history.Commit(Path, direction);
+        _active = next;
+        _sidebarKey = _sidebar.FindKey(target);
+        if (previous is not null)
+            Release(previous);
 
         OnPropertyChanged(nameof(CurrentPath));
         OnPropertyChanged(nameof(SidebarKey));
         OnPropertyChanged(nameof(PagePart));
         OnPropertyChanged(nameof(Segments));
+        OnPropertyChanged(nameof(BreadcrumbItems));
+        OnPropertyChanged(nameof(PageKey));
+        OnPropertyChanged(nameof(CurrentPage));
+        NotifyHistoryChanged();
+        Navigated(target.FullPath, key);
+        return true;
     }
 
-    private void OnSidebarChanged() => UpdateNavigationPath(CurrentPath);
-
-    private void UpdateBreadcrumbItems()
+    private void OnSidebarChanged()
     {
-        BreadcrumbItems.Clear();
-
-        foreach (var segment in CurrentPath.Split(
-                     '/',
-                     StringSplitOptions.RemoveEmptyEntries))
-        {
-            BreadcrumbItems.Add(segment);
-        }
+        if (SetProperty(ref _sidebarKey, _sidebar.FindKey(Path), nameof(SidebarKey)))
+            OnPropertyChanged(nameof(PagePart));
     }
 
     private void NotifyHistoryChanged()
     {
         OnPropertyChanged(nameof(CanGoBack));
         OnPropertyChanged(nameof(CanGoForward));
-
         GoBackCommand.NotifyCanExecuteChanged();
         GoForwardCommand.NotifyCanExecuteChanged();
     }
 
-    private void ReleasePage()
+    private void Release(ActivePage page)
     {
-        _pageLifetime?.Cancel();
-        _pageLifetime?.Dispose();
-        _pageLifetime = null;
-        CurrentPage?.Deactivate();
+        using var lifetime = page.Lifetime;
+        try { lifetime.Cancel(); }
+        catch (AggregateException error) { CleanupFailed(error, page.Key); }
+        try { page.Model.Deactivate(); }
+        catch (Exception error) { CleanupFailed(error, page.Key); }
     }
 
     public void Dispose()
     {
+        if (_disposed)
+            return;
+
+        _disposed = true;
         _sidebar.Changed -= OnSidebarChanged;
         _sidebar.Dispose();
-        ReleasePage();
-        CurrentPage = null;
+        var previous = _active;
+        _active = null;
+        _sidebarKey = null;
+        if (previous is not null)
+            Release(previous);
+        ClearHistory();
+        OnPropertyChanged(string.Empty);
     }
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Ignored unresolvable path '{Path}'.")]
+    private partial void UnknownPath(string path);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Navigated to '{Path}' (page '{PageKey}').")]
+    private partial void Navigated(string path, string pageKey);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to release page '{PageKey}'.")]
+    private partial void CleanupFailed(Exception error, string pageKey);
 }

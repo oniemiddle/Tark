@@ -1,27 +1,35 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+
 using Tark.Infrastructure.Data;
 using Tark.ViewModels;
 
 namespace Tark.Bootstrap;
 
-public sealed class ApplicationStartup(IServiceScopeFactory scopes,
-    DatabaseInitializer database, SetupCoordinator setup, MainViewModel main,
+internal sealed partial class ApplicationStartup(
+    IServiceScopeFactory scopes,
+    DatabaseInitializer database,
+    SetupCoordinator setup,
+    MainViewModel main,
     ILogger<ApplicationStartup> logger)
 {
-    public async Task<MainViewModel?> RunAsync(Func<string, string, Task<bool>> confirmImport,
-        CancellationToken token = default)
+    public async Task<MainViewModel?> RunAsync(CancellationToken token)
     {
-        logger.LogInformation("Initializing database.");
+        InitializingDatabase();
         await using (var scope = scopes.CreateAsyncScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            if (!await database.InitializeAsync(context, confirmImport, token))
-                return null;
+            await database.InitializeAsync(context, token);
         }
-        if (!await setup.RunAsync(token))
+
+        var state = await setup.RunAsync(token);
+        if (state is null)
             return null;
-        await main.InitializeAsync(token);
+
+        await main.InitializeAsync(state, token);
         return main;
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Initializing database.")]
+    private partial void InitializingDatabase();
 }

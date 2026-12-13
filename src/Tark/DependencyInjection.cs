@@ -23,14 +23,13 @@ public static partial class DependencyInjection
                 throw new InvalidOperationException($"Invalid or duplicate page key '{page.ServiceKey}'.");
         }
         services.AddSingleton<IUseCaseDispatcher, UseCaseDispatcher>();
-        services.AddSingleton<SettingsService>();
         services.AddSingleton<WorkspaceContext>();
         services.AddTransient<ISetupPrompt, SetupWindowService>();
         services.AddTransient<SetupCoordinator>();
 
         services.AddTransient<MainViewModel>();
         services.AddTransient<MainWindow>();
-        services.AddSingleton<ViewModelFactory>();
+        services.AddSingleton<PageResolver>();
         services.AddSingleton<PageHost>();
 
         return services;

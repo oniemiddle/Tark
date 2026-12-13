@@ -27,7 +27,7 @@ public sealed class AddSubIssueHandler(
         var parent = await repository.GetByIdAsync(
             command.ParentIssueId,
             cancellationToken)
-            ?? throw new BusinessException("issue.invalid_parent");
+            ?? throw new KeyNotFoundException($"Parent issue '{command.ParentIssueId}' was not found.");
 
         var state = await workflow.ResolveAsync(parent.ProjectId, parent.StateId, cancellationToken);
         var child = await allocator.CreateAsync(parent.ProjectId, sequence =>

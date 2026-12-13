@@ -1,7 +1,5 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
@@ -10,124 +8,77 @@ using Tark.Views;
 
 namespace Tark.Diagnostics;
 
-/// <summary>
-/// Reports errors that prevent the application from continuing: writes a Critical
-/// entry and shows a small window with the message and the log directory.
-/// </summary>
 public static class FatalErrorReporter
 {
-    private static int s_shown;
+    private static FatalErrorWindow? s_window;
+    private static int s_reporting;
 
-    /// <summary>
-    /// Logs the failure and shows the error window. Returns <see langword="true"/>
-    /// when the user can see the error (window or native message box shown).
-    /// </summary>
-    public static bool Show(Exception exception, string summary)
+    public static Func<string, bool>? NativeFallback { get; set; }
+
+    public static bool Show(Exception exception, string summary, bool useWindow = true)
     {
-        AppLog.Fatal(exception, summary);
-
-        if (Volatile.Read(ref s_shown) != 0)
-        {
-            return true;
-        }
+        AppLog.Logger.ForContext(typeof(FatalErrorReporter)).Fatal(exception, "{Summary}", summary);
+        if (Interlocked.Exchange(ref s_reporting, 1) != 0)
+            return false;
 
         try
         {
-            if (Dispatcher.UIThread.CheckAccess())
+            if (useWindow && Avalonia.Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+                && Dispatcher.UIThread.CheckAccess())
             {
-                return ShowCore(exception, summary);
+                if (s_window is { IsVisible: true })
+                    return true;
+
+                try
+                {
+                    var window = new FatalErrorWindow();
+                    window.Configure(summary, exception, AppLog.LogDirectory);
+                    window.Closed += (_, _) =>
+                    {
+                        s_window = null;
+                        desktop.Shutdown(1);
+                    };
+                    window.Show();
+                    if (window.IsVisible)
+                    {
+                        s_window = window;
+                        desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                        if (desktop.MainWindow is not { IsVisible: true })
+                            desktop.MainWindow = window;
+                        return true;
+                    }
+                }
+                catch (Exception error)
+                {
+                    AppLog.Logger.Error(error, "Cannot display the fatal error window.");
+                }
+
+                if (!ShowNative(summary, exception))
+                    return false;
+
+                Dispatcher.UIThread.Post(() => desktop.Shutdown(1));
+                return true;
             }
 
-            Dispatcher.UIThread.Post(() => ShowCore(exception, summary));
-
-            // The handler that called us cannot know whether the UI is reachable;
-            // leave the exception fate to the framework.
+            return ShowNative(summary, exception);
+        }
+        catch (Exception error)
+        {
+            Debug.WriteLine($"[FatalErrorReporter] {error}");
             return false;
         }
-        catch (Exception ex)
+        finally
         {
-            return ShowFallback(exception, summary, ex);
+            Volatile.Write(ref s_reporting, 0);
         }
     }
 
-    private static bool ShowCore(Exception exception, string summary)
+    private static bool ShowNative(string summary, Exception exception)
     {
-        if (Interlocked.Exchange(ref s_shown, 1) != 0)
-        {
-            return true;
-        }
-
-        try
-        {
-            if (Avalonia.Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime lifetime)
-            {
-                return ShowFallback(exception, summary);
-            }
-
-            lifetime.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-
-            var window = new FatalErrorWindow();
-            window.Configure(summary, exception, AppLog.LogDirectory);
-
-            if (lifetime.MainWindow is null || !lifetime.MainWindow.IsVisible)
-            {
-                lifetime.MainWindow = window;
-            }
-
-            window.Closed += (_, _) => lifetime.Shutdown(1);
-            window.Show();
-
-            return true;
-        }
-        catch (Exception ex)
-        {
-            return ShowFallback(exception, summary, ex);
-        }
-    }
-
-    private static bool ShowFallback(
-        Exception exception,
-        string summary,
-        Exception? reportingFailure = null)
-    {
-        var message = summary + Environment.NewLine + Environment.NewLine +
-            exception.GetBaseException().Message;
-
-        if (AppLog.LogDirectory is { } logDirectory)
-        {
-            message += Environment.NewLine + Environment.NewLine +
-                "Logs: " + logDirectory;
-        }
-
-        if (reportingFailure is not null)
-        {
-            message += Environment.NewLine + Environment.NewLine +
-                "The error window could not be shown: " +
-                reportingFailure.Message;
-        }
-
+        var message = $"{summary}{Environment.NewLine}{Environment.NewLine}{exception.GetBaseException().Message}";
+        if (AppLog.LogDirectory is { } directory)
+            message += $"{Environment.NewLine}{Environment.NewLine}Logs: {directory}";
         Debug.WriteLine(message);
-
-        if (!OperatingSystem.IsWindows())
-        {
-            return false;
-        }
-
-        try
-        {
-            MessageBoxW(IntPtr.Zero, message, "Tark", 0x00000010);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
+        return NativeFallback?.Invoke(message) == true;
     }
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = false)]
-    private static extern int MessageBoxW(
-        IntPtr hWnd,
-        string text,
-        string caption,
-        uint type);
 }

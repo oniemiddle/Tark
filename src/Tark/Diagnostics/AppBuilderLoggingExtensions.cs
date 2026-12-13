@@ -10,7 +10,7 @@ public static class AppBuilderLoggingExtensions
     /// </summary>
     public static AppBuilder UseTarkAvaloniaLogging(this AppBuilder builder)
     {
-        AppLog.EnsureInitialized();
+        AppLog.Initialize();
 
         if (AppLog.AvaloniaSink is { } sink)
         {

@@ -4,7 +4,7 @@ Tark 是一个使用 .NET 和 Avalonia 构建的项目与任务管理桌面应�
 
 ## 技术栈
 
-- .NET 11
+- .NET 11 和 C# 15
 - Avalonia 12 + TKCode.Arc（控件、Blocks、主题与图标）
 - Entity Framework Core 11 + SQLite
 - Mediator Source Generator：按请求类型分发 Query 和 Command
@@ -61,14 +61,15 @@ Tark 是本地项目管理应用：没有用户、成员、角色，也不包含
 
 六个生产项目保持原有引用关系。平台入口位于 `Tark.Desktop`，通用启动、服务装配、导航及页面均在 `Tark` 中。接入其他平台时需提供相应的应用生命周期和窗口交互适配。
 
-- `Bootstrap/ApplicationBootstrapper` 从可执行文件目录加载配置，启用构建和作用域验证。`ServiceRegistration` 集中注册 Mediator、映射器、存储服务、调度器和页面。
-- `ApplicationStartup` 顺序执行数据库初始化、Setup 和主视图模型初始化。关闭 Setup 会退出启动流程。首次保存时在同一次提交中创建工作区并标记初始化完成。
-- `WorkspaceContext` 持有工作区 DTO 和当前选择。标题栏双向绑定当前工作区，`SettingsService` 在应用数据目录的 `last-workspace` 文件中记录 ID。若该工作区已删除，启动时按名称和 ID 排序选取第一个。全部删除后重新提示创建。
+- `ApplicationBootstrapper` 从可执行文件目录加载配置，组装 Host，配置日志、Mediator、应用服务、存储和页面注册，并启用构建和作用域验证。
+- `ApplicationStartup` 顺序执行数据库初始化、Setup 和主视图模型初始化。Setup 保留 Arc 的 `MultiStepForm`，使用 `ObservableValidator` 和 `INotifyDataErrorInfo` 将字段错误显示在输入框下方。名称去除首尾空白后须符合自动生成的 slug 长度限制（100 个字符）。首次保存时在同一次提交中创建工作区、记录选择并标记初始化完成。
+- `DesktopLifetime` 在 Setup 保存成功并关闭后显示 `MainWindow`。取消 Setup 会正常退出。保存失败时保留当前步骤和输入。正常关闭主窗口前会异步等待工作区选择写入完成，系统强制关机时不阻止退出。
+- `WorkspaceContext` 持有工作区 DTO 和当前选择。标题栏双向绑定当前工作区，通过用例将选择保存到当前数据库的 `ApplicationSettings.LastWorkspaceId`。若该工作区已删除，启动时按名称和 ID 排序选取第一个。全部删除后重新提示创建。
 - Workspace、Project 和 Issue 查询使用无跟踪投影。Issue 列表通过 `GetIssuePageQuery` 分页，筛选条件取交集。状态变更通过 `IssueWorkflowService` 同步完成时间。删除项目或工作区时由 Handler 开启事务，存储层按表批量软删除项目数据。
 
 ### 导航
 
-`Shell/MainView` 将侧边栏、面包屑和内容区绑定到 `PageHost`。`SidebarIndex` 监听嵌套集合，`NavigationPath` 匹配最长侧栏前缀，`PageResolver` 独立匹配最长已注册页面前缀。`NavigationHistory` 维护前进和后退记录。同一路径复用当前页，离开时取消该页的令牌并调用 `Deactivate`。
+`Shell/MainView` 将侧边栏、面包屑和内容区绑定到 `PageHost`。`NavigationPath` 规范化路径，面包屑复用路径分段。`PageResolver` 和 `SidebarIndex` 分别按完整路径段匹配最长前缀。侧栏集合变化只更新选中项和相对路径。同一路径复用当前页。新页激活成功后，`PageHost` 更新前进和后退记录，取消旧页令牌并调用 `Deactivate`。激活失败时保留当前页和历史。
 
 页面放在 `Features/<功能名>`，实现 `IPageFor<TViewModel>` 并提供静态 `PageKey`。源生成器注册 keyed 服务，`ViewLocator` 映射视图。需要在侧栏显示时，向 `PageHost.SidebarSections` 添加对应条目。
 
@@ -93,21 +94,21 @@ dotnet build Tark.slnx
 dotnet run --project src/Tark.Desktop/Tark.Desktop.csproj
 ```
 
-默认数据库位于本地应用数据目录，Windows 上为 `%LOCALAPPDATA%\Tark\db.sqlite`。首次启动若仅在工作目录或程序目录发现一个旧库，会请求确认，使用 SQLite Backup 复制并校验，保留原库。若有多个候选库，启动会停止并列出路径。可在 `appsettings.json` 设置 `ConnectionStrings:DefaultConnection` 或使用 `ConnectionStrings__DefaultConnection` 环境变量显式指定连接，直接使用指定库并跳过导入。建议使用绝对路径。
+默认数据库位于本地应用数据目录，Windows 上为 `%LOCALAPPDATA%\Tark\db.sqlite`。可在 `appsettings.json` 设置 `ConnectionStrings:DefaultConnection` 或使用 `ConnectionStrings__DefaultConnection` 环境变量显式指定连接，直接使用指定库。建议使用绝对路径。
 
 EF Core 配置和迁移位于 `src/Tark.Infrastructure`。新增或应用迁移时，请使用与 `AppDbContextFactory` 配置路径相符的工作目录和连接字符串。
 
 ### 日志
 
-应用使用 Serilog 记录启动、数据库迁移、Setup 流程、导航和未处理异常；Avalonia 的绑定/属性错误也会写入同一份日志。
+入口、Host 和 Avalonia 共享同一个 Serilog 实例。控制台和文件使用内置输出模板，记录级别、来源、消息和异常堆栈。文件还包含时间戳，Avalonia 的绑定和属性错误会附带控件来源。
 
-- 日志文件：`%LOCALAPPDATA%\Tark\logs\tark-YYYYMMDD.log`，按天滚动，默认保留 7 天。
+- 日志文件：`%LOCALAPPDATA%\Tark\logs\tark-YYYYMMDD.log`，按天滚动，单个文件达到 128 MiB 时分卷，默认保留最近 7 个文件。
 - `TARK_LOG_DIR`：覆盖日志目录。
 - `TARK_LOG_LEVEL`：覆盖全局最低级别（默认 `Information`，可设为 `Debug`）。
 - `TARK_LOG_AVALONIA`：覆盖 Avalonia 日志级别（默认 `Warning`；排查绑定时可设为 `Debug`，输出量很大）。
-- `TARK_LOG_RETAIN_DAYS`：覆盖日志保留天数。
+- `TARK_LOG_RETAIN_DAYS`：设置保留的滚动日志文件数量。
 
-致命启动错误会写入 `Critical` 级别日志，并弹出错误窗口显示摘要和日志目录。`Tark.Desktop` 是 WinExe，控制台输出仅在 `dotnet run`/调试器下可见，因此排查用户问题应以日志文件为准。
+致命错误会写入 `Fatal` 级别日志，错误窗口显示摘要和日志目录。Windows 上若无法显示错误窗口，桌面入口提供原生消息框。`Tark.Desktop` 是 WinExe，控制台输出仅在 `dotnet run`/调试器下可见，因此排查用户问题应以日志文件为准。
 
 NuGet 包版本统一在 `Directory.Packages.props` 中管理；新增包时先在该文件添加 `PackageVersion`，再在项目中以不带版本的 `PackageReference` 引用。Avalonia 和 EF Core 的版本分别由 `AvaloniaVersion` 与 `EFCoreVersion` 属性统一控制。
 

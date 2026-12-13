@@ -15,10 +15,10 @@ public sealed class WorkspaceConfiguration
 
         builder.Property(workspace => workspace.Name)
             .IsRequired()
-            .HasMaxLength(200);
+            .HasMaxLength(Workspace.MaxNameLength);
         builder.Property(workspace => workspace.Slug)
             .IsRequired()
-            .HasMaxLength(100);
+            .HasMaxLength(Workspace.MaxSlugLength);
         builder.Property(workspace => workspace.Logo)
             .HasMaxLength(500);
         builder.Property(workspace => workspace.Timezone)

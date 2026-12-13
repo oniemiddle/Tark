@@ -3,6 +3,7 @@ using Mediator;
 using Tark.Application.DTOs;
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
+using Tark.Domain.Entities.Workspaces;
 
 namespace Tark.Application.UseCases.Workspaces;
 
@@ -26,16 +27,14 @@ public sealed class UpdateWorkspaceHandler(
             return false;
 
         var dto = command.Workspace;
-        var normalizedSlug = dto.Slug.Trim().ToLowerInvariant()
-            .Replace(' ', '-');
+        var normalizedSlug = Workspace.NormalizeSlug(dto.Slug);
 
         if (await repository.SlugExistsAsync(
                 normalizedSlug,
                 workspace.Id,
                 cancellationToken))
         {
-            throw new InvalidOperationException(
-                "Workspace slug already exists.");
+            throw new DuplicateWorkspaceSlugException(normalizedSlug);
         }
 
         workspace.Rename(dto.Name);

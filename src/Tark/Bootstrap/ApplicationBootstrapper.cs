@@ -1,6 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+
+using Tark.Application;
 using Tark.Diagnostics;
+using Tark.Infrastructure;
 
 namespace Tark.Bootstrap;
 
@@ -19,7 +22,11 @@ internal static class ApplicationBootstrapper
             ValidateOnBuild = true
         }));
         builder.AddTarkLogging();
-        builder.RegisterServices();
+        builder.Services.AddMediator();
+        builder.Services.AddApplicationDependencies();
+        builder.Services.AddInfrastructureDependencies(builder.Configuration);
+        builder.Services.AddTarkDependencies();
+        builder.Services.AddTransient<ApplicationStartup>();
         return builder.Build();
     }
 }

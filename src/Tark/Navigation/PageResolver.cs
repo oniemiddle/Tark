@@ -1,36 +1,28 @@
+using System.Diagnostics.CodeAnalysis;
+
+using Microsoft.Extensions.DependencyInjection;
+
 using Tark.ViewModels;
 
 namespace Tark.Navigation;
 
-internal sealed class PageResolver(ViewModelFactory factory)
+public sealed class PageResolver(IServiceProvider services)
 {
-    public bool TryResolve(
-        string path,
-        out string pageKey,
-        out ViewModelBase page)
+    public bool TryResolve(NavigationPath path, [NotNullWhen(true)] out string? key,
+        [NotNullWhen(true)] out ViewModelBase? page)
     {
-        var candidate = path;
-
-        while (candidate.Length > 0)
+        foreach (var prefix in path.Prefixes())
         {
-            if (factory.TryCreate(candidate, out var viewModel))
+            if (services.GetKeyedService<ViewModelBase>(prefix) is { } match)
             {
-                pageKey = candidate;
-                page = viewModel;
-
+                key = prefix;
+                page = match;
                 return true;
             }
-
-            var separatorIndex = candidate.LastIndexOf('/');
-
-            candidate = separatorIndex < 0
-                ? string.Empty
-                : candidate[..separatorIndex];
         }
 
-        pageKey = string.Empty;
-        page = null!;
-
+        key = null;
+        page = null;
         return false;
     }
 }

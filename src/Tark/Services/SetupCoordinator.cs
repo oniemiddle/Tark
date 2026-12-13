@@ -1,11 +1,8 @@
-using Tark.Application;
-using Tark.Application.Interfaces;
-using Tark.Application.DTOs;
-using Tark.Application.UseCases.Workspaces;
-
 using Microsoft.Extensions.Logging;
-
+using Tark.Application.DTOs;
+using Tark.Application.Interfaces;
 using Tark.Application.UseCases.Setup;
+using Tark.Application.UseCases.Workspaces;
 
 namespace Tark;
 
@@ -14,58 +11,41 @@ public sealed class SetupCoordinator(
     ISetupPrompt windowService,
     ILogger<SetupCoordinator> logger)
 {
-    public async Task<bool> RunAsync(
-        CancellationToken cancellationToken = default)
+    public async Task<StartupStateDto?> RunAsync(CancellationToken cancellationToken = default)
     {
-        var completed = await dispatcher.SendAsync(
-            new IsSetupCompletedQuery(),
-            cancellationToken);
+        var state = await dispatcher.SendAsync(new GetStartupStateQuery(), cancellationToken);
+        if (!state.RequiresSetup)
+            return state;
 
-        if (completed && (await dispatcher.SendAsync(new GetWorkspacesQuery(), cancellationToken)).Count > 0)
+        logger.LogInformation("Opening workspace setup.");
+        if (!await windowService.ShowAsync(SubmitAsync, cancellationToken))
+            return null;
+
+        // A concurrent setup may already have refreshed the state in SubmitAsync.
+        return state.RequiresSetup
+            ? await dispatcher.SendAsync(new GetStartupStateQuery(), cancellationToken)
+            : state;
+
+        async Task SubmitAsync(SetupDto setup, CancellationToken token)
         {
-            logger.LogInformation("Setup has already been completed.");
-            return true;
-        }
-
-        logger.LogInformation(
-            "Setup is required; showing the setup window.");
-
-        string? errorCode = null;
-        while (true)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var result = await windowService.ShowAsync(cancellationToken, errorCode);
-            if (result is null)
+            if (!state.IsSetupCompleted)
             {
-                logger.LogInformation("Setup was cancelled by the user.");
-                return false;
-            }
-
-            if (completed)
-            {
-                // The last workspace was deleted after setup.
-                var create = new CreateWorkspaceCommand(new WorkspaceCreateDto(
-                    result.FirstWorkspace, result.FirstWorkspace, null, null));
-                errorCode = (await dispatcher.TrySendAsync(create, cancellationToken)).ErrorCode;
-            }
-            else
-            {
-                errorCode = (await dispatcher.TrySendAsync(
-                    new CompleteSetupCommand(result), cancellationToken)).ErrorCode;
-                if (errorCode == "setup.already_completed")
+                try
                 {
-                    completed = true;
-                    if ((await dispatcher.SendAsync(new GetWorkspacesQuery(), cancellationToken)).Count > 0)
-                        return true;
-                    errorCode = null;
-                    continue;
+                    await dispatcher.SendAsync(new CompleteSetupCommand(setup), token);
+                    return;
+                }
+                catch (SetupAlreadyCompletedException)
+                {
+                    // Another instance completed setup while the window was open.
+                    state = await dispatcher.SendAsync(new GetStartupStateQuery(), token);
+                    if (!state.RequiresSetup)
+                        return;
                 }
             }
 
-            if (errorCode is null)
-                return true;
-
-            logger.LogWarning("Workspace setup rejected ({Code}).", errorCode);
+            var workspace = new WorkspaceCreateDto(setup.FirstWorkspace, setup.FirstWorkspace, null, null);
+            await dispatcher.SendAsync(new CreateWorkspaceCommand(workspace), token);
         }
     }
 }

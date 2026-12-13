@@ -11,6 +11,7 @@ public sealed record DeleteWorkspaceCommand(Guid WorkspaceId)
 
 public sealed class DeleteWorkspaceHandler(
     IWorkspaceRepository repository,
+    IApplicationSettingsRepository settingsRepository,
     IProjectRepository projectRepository,
     ILabelRepository labelRepository,
     IProjectCascadeDeleter projectCascadeDeleter,
@@ -43,6 +44,10 @@ public sealed class DeleteWorkspaceHandler(
             cancellationToken);
         foreach (var label in labels)
             await labelRepository.DeleteAsync(label, cancellationToken);
+
+        var settings = await settingsRepository.FindAsync(cancellationToken);
+        if (settings?.LastWorkspaceId == workspace.Id)
+            settings.LastWorkspaceId = null;
 
         await repository.DeleteAsync(workspace, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);

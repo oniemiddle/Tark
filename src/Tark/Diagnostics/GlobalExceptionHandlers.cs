@@ -2,77 +2,47 @@ using Avalonia.Threading;
 
 namespace Tark.Diagnostics;
 
-/// <summary>
-/// Last-chance handlers for exceptions that escape application code.
-/// </summary>
-public static class GlobalExceptionHandlers
+internal static class GlobalExceptionHandlers
 {
-    private static int s_processHandlersRegistered;
-    private static int s_dispatcherHandlersRegistered;
-
-    internal static void RegisterProcessHandlers()
+    internal static void AttachProcess()
     {
-        if (Interlocked.Exchange(ref s_processHandlersRegistered, 1) != 0)
-        {
-            return;
-        }
-
-        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-        {
-            try
-            {
-                AppLog.Logger.Fatal(
-                    e.ExceptionObject as Exception,
-                    "Unhandled exception (terminating: {IsTerminating})",
-                    e.IsTerminating);
-            }
-            catch
-            {
-                // Nothing sensible left to do.
-            }
-
-            AppLog.Shutdown();
-        };
-
-        TaskScheduler.UnobservedTaskException += (_, e) =>
-        {
-            try
-            {
-                AppLog.Logger.Error(
-                    e.Exception,
-                    "Unobserved task exception");
-            }
-            catch
-            {
-                // Never let diagnostics break the process.
-            }
-
-            // The failure is logged; keep it from escalating on finalization.
-            e.SetObserved();
-        };
-
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => AppLog.Shutdown();
+        AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
+        AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
     }
 
-    /// <summary>
-    /// Must be called after Avalonia's UI thread exists.
-    /// </summary>
-    public static void RegisterDispatcherHandlers()
+    internal static void DetachProcess()
     {
-        if (Interlocked.Exchange(ref s_dispatcherHandlersRegistered, 1) != 0)
-        {
-            return;
-        }
+        AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
+        AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
+        TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
+    }
 
-        Dispatcher.UIThread.UnhandledException += (_, e) =>
-        {
-            var shown = FatalErrorReporter.Show(
-                e.Exception,
-                "Unhandled UI thread exception");
+    internal static void AttachDispatcher() =>
+        Dispatcher.UIThread.UnhandledException += OnDispatcherException;
 
-            // Only keep the application alive when the user can actually see the
-            // failure; otherwise let it crash with the exception logged.
-            e.Handled = shown;
-        };
+    internal static void DetachDispatcher() =>
+        Dispatcher.UIThread.UnhandledException -= OnDispatcherException;
+
+    private static void OnDispatcherException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        if (FatalErrorReporter.Show(e.Exception, "Unhandled UI thread exception"))
+            e.Handled = true;
+    }
+
+    private static void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        AppLog.Logger.Fatal(e.ExceptionObject as Exception, "Unhandled exception (terminating: {IsTerminating})",
+            e.IsTerminating);
+        if (e.IsTerminating)
+            AppLog.Shutdown();
+    }
+
+    private static void OnProcessExit(object? sender, EventArgs e) => AppLog.Shutdown();
+
+    private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        AppLog.Logger.Error(e.Exception, "Unobserved task exception");
+        e.SetObserved();
     }
 }

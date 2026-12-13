@@ -6,6 +6,8 @@ public sealed class ApplicationSettings
 
     public bool IsSetupCompleted { get; set; }
 
+    public Guid? LastWorkspaceId { get; set; }
+
     public string DataDirectory { get; set; } = string.Empty;
 
     public string Theme { get; set; } = "System";

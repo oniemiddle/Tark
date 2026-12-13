@@ -14,6 +14,10 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
   </ItemGroup>
   
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <Compile Remove="Data/AppDbContextFactory.cs" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" PrivateAssets="all" />

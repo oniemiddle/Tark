@@ -12,15 +12,9 @@
     "Create": "Create workspace",
     "Title": "New workspace",
     "Name": "Workspace name",
+    "SaveFailed": "Could not save the workspace. Try again.",
     "Required": "Enter a workspace name.",
     "Duplicate": "This workspace name is already taken.",
-    "Completed": "Setup has already finished.",
-    "Failed": "Could not create the workspace. Try again."
-  },
-  "Import": {
-    "Accept": "Copy and continue",
-    "Cancel": "Cancel and exit",
-    "Source": "Existing database found",
-    "Destination": "Copy to this location and keep the original database."
+    "TooLong": "Workspace names cannot exceed 100 characters."
   }
 }
