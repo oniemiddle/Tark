@@ -1,26 +1,25 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
-             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
              xmlns:vm="using:Tark.ViewModels"
              xmlns:views="using:Tark.Views"
              x:Class="Tark.Views.WorkEditor"
              x:DataType="vm:WorkspaceBoard"
-             xmlns:dto="using:Tark.Application.DTOs"
              xmlns:q="using:Tark.Application.UseCases.Issues"
              xmlns:enums="using:Tark.Domain.Enums">
-  <arc:Dialog IsOpen="{Binding EditorOpen, Mode=TwoWay}" Title="{Binding EditorTitle^}"
+  <arc:Dialog IsOpen="{Binding StandardEditorOpen, Mode=TwoWay}" Title="{Binding EditorTitle^}"
               CloseOnOutsidePress="False" CloseOnEscape="{Binding !SaveCommand.IsRunning}"
               ShowCloseButton="{Binding !SaveCommand.IsRunning}" Size="Large">
     <StackPanel Spacing="14" IsEnabled="{Binding !SaveCommand.IsRunning}">
-      <arc:Select ItemsSource="{Binding Projects}" SelectedValue="{Binding SelectedProject, Mode=TwoWay}"
-                  Label="{Binding Strings.Work_Project^}" IsVisible="{Binding CanChooseProject}"
-                  DisplayMemberBinding="{Binding Name, DataType=dto:ProjectDto}" />
       <arc:Input Label="{Binding Strings.Work_Name^}" Text="{Binding Name, Mode=TwoWay}" />
       <arc:Input Label="{Binding Strings.Work_Code^}" Text="{Binding Identifier, Mode=TwoWay}"
                  IsVisible="{Binding EditingProject}" />
       <arc:Input Label="{Binding Strings.Work_Description^}" Text="{Binding Notes, Mode=TwoWay}"
-                 IsEnabled="{Binding !RichDescription}" />
+                 IsVisible="{Binding !EditingIssue}" />
+      <Border IsVisible="{Binding EditingIssue}" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+              BorderThickness="1" CornerRadius="8" Padding="8">
+        <views:IssueDescriptionEditor Height="120" Document="{Binding ExistingDescription}" />
+      </Border>
       <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding EditingIssue}">
         <arc:Select Label="{Binding Strings.Work_State^}" ItemsSource="{Binding AvailableStates}"
                     SelectedValue="{Binding SelectedState, Mode=TwoWay}"

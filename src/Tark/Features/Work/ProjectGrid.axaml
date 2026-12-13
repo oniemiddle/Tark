@@ -20,22 +20,15 @@
                   CommandParameter="{Binding}" AutomationProperties.Name="{Binding Project.Name}">
             <Border CornerRadius="8" BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
                     Background="{arc:ArcDesignTokenResource Surface}" ClipToBounds="True">
-              <Grid RowDefinitions="96,Auto,Auto">
-                <Border Background="{Binding Cover}">
-                  <Border.OpacityMask>
-                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                      <GradientStop Color="Black" Offset="0.25" />
-                      <GradientStop Color="Transparent" Offset="1" />
-                    </LinearGradientBrush>
-                  </Border.OpacityMask>
-                </Border>
+              <Grid RowDefinitions="84,Auto,Auto">
+                <Border Background="{Binding Cover}" />
                 <Border Background="{arc:ArcDesignTokenResource Surface}" CornerRadius="7"
                         HorizontalAlignment="Left" VerticalAlignment="Top"
                         Width="36" Height="36" Margin="14,14,0,0">
                   <TextBlock Text="{Binding Icon}" FontSize="21" FontWeight="Medium"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
-                <StackPanel Grid.Row="1" Margin="16,0,16,16" Spacing="4">
+                <StackPanel Grid.Row="1" Margin="16,14,16,16" Spacing="4">
                   <TextBlock Classes="label" Text="{Binding Project.Name}" FontSize="16" ToolTip.Tip="{Binding Project.Name}" />
                   <TextBlock Classes="muted" Text="{Binding Project.Identifier}" />
                 </StackPanel>

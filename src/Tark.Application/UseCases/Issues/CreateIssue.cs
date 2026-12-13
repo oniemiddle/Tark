@@ -1,22 +1,31 @@
-using Tark.Application.Services.Issues;
 using Mediator;
 
 using Tark.Application.DTOs;
 using Tark.Application.Interfaces;
 using Tark.Application.Interfaces.Repositories;
 using Tark.Application.Mappings;
+using Tark.Application.Services.Issues;
+using Tark.Application.UseCases.Cycles;
+using Tark.Application.UseCases.Modules;
 
 namespace Tark.Application.UseCases.Issues;
 
 public sealed record CreateIssueCommand(IssueCreateDto Issue)
-    : IRequest<IssueDto>;
+    : IRequest<IssueDto>
+{
+    public IReadOnlyList<Guid> LabelIds { get; init; } = [];
+    public Guid? CycleId { get; init; }
+    public Guid? ModuleId { get; init; }
+}
 
 public sealed class CreateIssueHandler(
     IProjectRepository projectRepository,
     IssueReferenceValidator validator,
     IssueWorkflowService workflow,
     IssueSequenceAllocator allocator,
-    IssueMapper mapper)
+    IssueMapper mapper,
+    ISender sender,
+    IUnitOfWork unitOfWork)
     : IRequestHandler<CreateIssueCommand, IssueDto>
 {
     public async ValueTask<IssueDto> Handle(
@@ -32,12 +41,28 @@ public sealed class CreateIssueHandler(
 
         await validator.ValidateAsync(project.Id, dto.ParentId, dto.TypeId, dto.EstimatePointId, cancellationToken);
         var state = await workflow.ResolveAsync(project.Id, dto.StateId ?? project.DefaultStateId, cancellationToken);
+        // The link handlers save through the same scoped unit of work.
+        var hasLinks = command.LabelIds.Count > 0 || command.CycleId.HasValue || command.ModuleId.HasValue;
+        await using var transaction = hasLinks ? await unitOfWork.BeginTransactionAsync(cancellationToken) : null;
         var issue = await allocator.CreateAsync(project.Id, sequence =>
         {
             var created = mapper.ToEntity(dto, sequence);
             workflow.Apply(created, state);
             return created;
         }, cancellationToken);
+        foreach (var label in command.LabelIds)
+            if (!await sender.Send(new AddIssueLabelCommand(issue.Id, label), cancellationToken))
+                throw new InvalidOperationException("Cannot add the label to the new work item.");
+
+        if (command.CycleId is { } cycle &&
+            !await sender.Send(new AddIssueToCycleCommand(cycle, issue.Id), cancellationToken))
+            throw new KeyNotFoundException("The selected cycle no longer exists.");
+        if (command.ModuleId is { } module &&
+            !await sender.Send(new AddIssueToModuleCommand(module, issue.Id), cancellationToken))
+            throw new KeyNotFoundException("The selected module no longer exists.");
+
+        if (transaction is not null)
+            await transaction.CommitAsync(cancellationToken);
         return mapper.ToDto(issue);
     }
 }

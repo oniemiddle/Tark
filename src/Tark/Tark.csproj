@@ -23,6 +23,7 @@
     <PackageReference Include="TKCode.Arc" />
     <PackageReference Include="TKCode.Arc.Themes.Corners" />
     <PackageReference Include="TKCode.Arc.Blocks" />
+    <PackageReference Include="TKCode.Arc.RichTextEditor" />
     <PackageReference Include="StaticViewLocator" PrivateAssets="all">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>

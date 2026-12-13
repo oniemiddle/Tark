@@ -221,6 +221,7 @@ public sealed partial class WorkspaceBoard : ViewModelBase, IDisposable
     public void Dispose()
     {
         _host.PropertyChanged -= OnNavigation;
+        LoadOptionsCommand.Cancel();
         RefreshCommand.Cancel();
         LoadPlanningCommand.Cancel();
         EditItemCommand.Cancel();

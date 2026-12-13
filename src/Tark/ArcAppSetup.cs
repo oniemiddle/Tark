@@ -12,6 +12,7 @@ public static class ArcAppSetup
          {
              arc.UseArcControls()
                 .UseArcBlocks()
+                .UseArcRichTextEditor()
                 .WithTheme(theme => theme
                     .Appearance(ArcAppearance.System)
                     .Accent(ArcAccentPreset.Neutral)

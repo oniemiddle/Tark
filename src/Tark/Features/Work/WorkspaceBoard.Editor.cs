@@ -22,6 +22,7 @@ public sealed partial class WorkspaceBoard
     private EditorKind _kind;
     private IssueDto? _editing;
 
+    [NotifyPropertyChangedFor(nameof(StandardEditorOpen), nameof(ComposerOpen))]
     [ObservableProperty] public partial bool EditorOpen { get; set; }
     [ObservableProperty] public partial string Name { get; set; } = "";
     [ObservableProperty] public partial string Identifier { get; set; } = "";
@@ -41,7 +42,8 @@ public sealed partial class WorkspaceBoard
     public bool EditingProject => _kind == EditorKind.Project;
     public bool EditingIssue => _kind == EditorKind.Issue;
     public bool CanChooseProject => EditingIssue && _editing is null && Project is null;
-    public bool RichDescription => _editing?.DescriptionJson is not null || _editing?.DescriptionHtml is not null;
+    [ObservableProperty] public partial IssueDescription? ExistingDescription { get; private set; }
+    [ObservableProperty] public partial IssueDescription? NewDescription { get; private set; }
     public IReadOnlyList<WorkflowState> AvailableStates { get; private set; } = [];
     public IObservable<string?> EditorTitle => _kind switch
     {
@@ -56,6 +58,8 @@ public sealed partial class WorkspaceBoard
         AvailableStates = States.Where(s => s.ProjectId == value?.Id).ToArray();
         OnPropertyChanged(nameof(AvailableStates));
         SelectedState = AvailableStates.FirstOrDefault(s => s.Id == value?.DefaultStateId);
+        if (ComposerOpen)
+            LoadOptionsCommand.Execute(null);
     }
 
     [RelayCommand]
@@ -92,12 +96,15 @@ public sealed partial class WorkspaceBoard
 
     private void OpenEditor(EditorKind kind, IssueDto? issue = null)
     {
+        CreateMore = false;
         _kind = kind;
         _editing = issue;
         ErrorMessage = null;
         Name = issue?.Name ?? "";
         Identifier = "";
-        Notes = issue?.DescriptionStripped ?? "";
+        Notes = "";
+        ExistingDescription = issue is null ? null : new(issue);
+        NewDescription = CreatingIssue ? new(null) : null;
         Start = issue?.StartDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
         Due = issue?.TargetDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
         Priority = issue?.Priority ?? IssuePriority.None;
@@ -163,8 +170,8 @@ public sealed partial class WorkspaceBoard
                     await _dispatcher.SendAsync(new CreateModuleCommand(new(projectId, name!, notes, start, due, ModuleStatus.Planned, 0)));
                     break;
                 case EditorKind.Issue when _editing is { } issue:
-                    var update = new IssueUpdateDto(name!, issue.DescriptionJson, issue.DescriptionHtml,
-                        RichDescription ? issue.DescriptionStripped : notes, Priority, start, due,
+                    var update = new IssueUpdateDto(name!, issue.DescriptionJson, ExistingDescription!.Html,
+                        ExistingDescription.Text, Priority, start, due,
                         SelectedState?.Id, issue.TypeId, issue.EstimatePointId, issue.Point, issue.SortOrder)
                     {
                         PublishDraft = issue.IsDraft && publish == true
@@ -176,8 +183,13 @@ public sealed partial class WorkspaceBoard
                     }
                     break;
                 case EditorKind.Issue:
-                    await _dispatcher.SendAsync(new CreateIssueCommand(new(projectId, null, SelectedState?.Id,
-                        null, name!, null, null, notes, Priority, start, due, null) { IsDraft = IsDrafts }));
+                    await _dispatcher.SendAsync(new CreateIssueCommand(new(projectId, ParentItem?.Item.Id, SelectedState?.Id,
+                        SelectedType?.Id, name!, null, NewDescription!.Html, NewDescription.Text, Priority, start, due, null) { IsDraft = IsDrafts })
+                    {
+                        LabelIds = [.. SelectedLabels.Select(l => l.Id)],
+                        CycleId = SelectedCycle?.Id,
+                        ModuleId = SelectedModule?.Id
+                    });
                     break;
             }
         }
@@ -189,6 +201,13 @@ public sealed partial class WorkspaceBoard
         }
         if (_workspaceId != workspaceId)
             return;
+        if (ComposerOpen && CreateMore)
+        {
+            await RefreshCommand.ExecuteAsync(null);
+            if (ComposerOpen && _workspaceId == workspaceId)
+                PrepareNextItem();
+            return;
+        }
         EditorOpen = false;
         ClearFilters();
         if (created is not null)

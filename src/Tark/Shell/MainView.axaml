@@ -100,6 +100,7 @@
       <ContentControl Grid.Row="1" Content="{Binding PageHost.CurrentPage}"
                       RenderTransform="{Binding #Nav.PageShift}" />
       <views:WorkEditor DataContext="{Binding Board}" />
+      <views:IssueComposer DataContext="{Binding Board}" />
     </Grid>
   </DockPanel>
 </UserControl>

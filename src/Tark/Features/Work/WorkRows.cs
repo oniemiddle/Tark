@@ -8,21 +8,39 @@ namespace Tark.ViewModels;
 
 public sealed record ProjectRow(ProjectDto Project, int Total, int Completed)
 {
-    private static readonly IBrush[] Covers =
-    [
-        Gradient("#93C9C8", "#315C71"), Gradient("#DBB590", "#AD6064"),
-        Gradient("#ADC5F4", "#675C96"), Gradient("#CDDB9B", "#558779"),
-        Gradient("#A2B7C5", "#42639A"), Gradient("#F5C581", "#CE8462")
-    ];
+    public IBrush Cover { get; } = CreateCover(Project.Id);
 
-    private static LinearGradientBrush Gradient(string start, string end) => new()
+    private static LinearGradientBrush CreateCover(Guid projectId)
     {
-        StartPoint = Avalonia.RelativePoint.TopLeft,
-        EndPoint = Avalonia.RelativePoint.BottomRight,
-        GradientStops = [new(Color.Parse(start), 0), new(Color.Parse(end), 1)]
-    };
+        // Mix all 16 bytes so projects created close together also get distinct hues.
+        Span<byte> bytes = stackalloc byte[16];
+        projectId.TryWriteBytes(bytes);
+        uint seed = 2166136261;
+        foreach (var value in bytes)
+            seed = unchecked((seed ^ value) * 16777619);
 
-    public IBrush Cover => Covers[(uint)Project.Id.GetHashCode() % Covers.Length];
+        var hue = seed % 360;
+        var spread = 36 + (int)(seed >> 12) % 30;
+        if ((seed & 0x80000000) != 0)
+            spread = -spread;
+
+        Color Tone(double offset, double saturation, double lightness) =>
+            new HslColor(1, (hue + offset * spread + 360) % 360, saturation, lightness).ToRgb();
+
+        return new LinearGradientBrush
+        {
+            StartPoint = new Avalonia.RelativePoint(0, 0.15, Avalonia.RelativeUnit.Relative),
+            EndPoint = new Avalonia.RelativePoint(1, 0.85, Avalonia.RelativeUnit.Relative),
+            GradientStops =
+            [
+                new(Tone(-0.5, 0.55, 0.56), 0),
+                new(Tone(-0.1, 0.70, 0.72), 0.38),
+                new(Tone(0.25, 0.75, 0.81), 0.68),
+                new(Tone(0.5, 0.64, 0.67), 1)
+            ]
+        };
+    }
+
     public string Progress => $"{Completed} / {Total}";
     public double Percentage => Total == 0 ? 0 : Completed * 100d / Total;
     public string Icon => string.IsNullOrWhiteSpace(Project.Emoji)
@@ -32,6 +50,7 @@ public sealed record ProjectRow(ProjectDto Project, int Total, int Completed)
 public sealed record WorkRow(WorkItemSummary Item, ProjectDto Project, WorkflowState? State)
 {
     public string Key => $"{Project.Identifier}-{Item.SequenceId}";
+    public string ParentLabel => $"{Key}  {Item.Name}";
     public string StateName => State?.Name ?? "–";
     public string? Due => Item.TargetDate?.ToString("d", ViewModelBase.Strings.CurrentCulture);
     public bool IsOpen => !Item.IsCompleted && State?.Group != StateGroup.Cancelled;

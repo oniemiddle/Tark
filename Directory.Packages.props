@@ -17,6 +17,7 @@
     <!-- Arc -->
     <PackageVersion Include="TKCode.Arc" Version="$(ArcVersion)" />
     <PackageVersion Include="TKCode.Arc.Blocks" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.RichTextEditor" Version="$(ArcVersion)" />
     <PackageVersion Include="TKCode.Arc.Fonts" Version="$(ArcVersion)" />
     <PackageVersion Include="TKCode.Arc.Icons.Lucide" Version="$(ArcVersion)" />
     <PackageVersion Include="TKCode.Arc.Themes.Corners" Version="$(ArcVersion)" />
