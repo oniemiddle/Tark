@@ -1,7 +1,10 @@
+
 using System.Collections.ObjectModel;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+
+using Microsoft.Extensions.Logging;
 
 using Tark.ViewModels;
 
@@ -11,247 +14,167 @@ namespace Tark.Navigation;
 /// Owns the navigation state of the shell: the current path, the page resolved for it
 /// and the back/forward history.
 /// </summary>
-public sealed partial class PageHost : ObservableObject
+public sealed partial class PageHost : ObservableObject, IDisposable
 {
-    private const char PathSeparator = '/';
+    private readonly PageResolver _resolver;
+    private readonly SidebarIndex _sidebar = new();
+    private readonly NavigationHistory _history = new();
+    private CancellationTokenSource? _pageLifetime;
+    private readonly ILogger<PageHost> _logger;
+    private NavigationPath _navigationPath = NavigationPath.Empty;
 
-    private readonly ViewModelFactory _viewModels;
-    private readonly Stack<string> _backStack = [];
-    private readonly Stack<string> _forwardStack = [];
-
-    private string _currentPath = string.Empty;
-    private string? _sidebarKey;
-    private string[] _sidebarKeys = [];
-
-    public PageHost(ViewModelFactory viewModels)
+    public PageHost(
+        ViewModelFactory viewModels,
+        ILogger<PageHost> logger)
     {
-        _viewModels = viewModels;
-        GoBackCommand = new RelayCommand(() => GoBack(), () => CanGoBack);
-        GoForwardCommand = new RelayCommand(() => GoForward(), () => CanGoForward);
+        _resolver = new PageResolver(viewModels);
+        _logger = logger;
+
+        _sidebar.Changed += OnSidebarChanged;
+
+        GoBackCommand = new RelayCommand(
+            GoBack,
+            () => CanGoBack);
+
+        GoForwardCommand = new RelayCommand(
+            GoForward,
+            () => CanGoForward);
     }
 
     /// <summary>
-    /// Gets or sets the current navigation path. Assigning a path navigates to it; the
-    /// value is normalized and ignored when no registered page handles it.
+    /// The hierarchical Sidebar definition.
     /// </summary>
+    public ObservableCollection<SidebarSectionViewModel> SidebarSections => _sidebar.SidebarSections;
+
     public string CurrentPath
     {
-        get => _currentPath;
+        get => _navigationPath.FullPath;
         set
         {
             if (!NavigateTo(value))
             {
-                // Reject the change and let two-way bindings restore the current path.
                 OnPropertyChanged(nameof(CurrentPath));
             }
         }
     }
 
-    /// <summary>
-    /// Gets the key of the registered page that handles <see cref="CurrentPath"/>.
-    /// </summary>
-    [ObservableProperty]
-    public partial string? PageKey { get; private set; }
-
-    /// <summary>
-    /// Gets or sets the key of the sidebar item that represents <see cref="CurrentPath"/>.
-    /// </summary>
-    /// <remarks>
-    /// A route can be deeper than the sidebar (for example <c>projects/atlas/123</c>), so
-    /// the full path is not a valid sidebar key. This value is the longest registered
-    /// sidebar key that is a prefix of the current path. Assigning a key navigates to it;
-    /// assigning a key the shell cannot navigate to restores the previous selection.
-    /// </remarks>
     public string? SidebarKey
     {
-        get => _sidebarKey;
+        get => _navigationPath.SidebarPart;
         set
         {
-            if (string.IsNullOrEmpty(value))
+            if (string.IsNullOrWhiteSpace(value))
             {
                 return;
             }
 
             if (!NavigateTo(value))
             {
-                // Reject the change and let two-way bindings restore the current selection.
                 OnPropertyChanged(nameof(SidebarKey));
             }
         }
     }
 
-    /// <summary>
-    /// Gets the page view model rendered for <see cref="CurrentPath"/>.
-    /// </summary>
+    [ObservableProperty]
+    public partial string? PageKey { get; private set; }
+
     [ObservableProperty]
     public partial ViewModelBase? CurrentPage { get; private set; }
 
-    /// <summary>
-    /// Gets the current path split into its segments, for example
-    /// <c>["projects", "atlas"]</c>.
-    /// </summary>
-    public IReadOnlyList<string> Segments =>
-        _currentPath.Length == 0 ? [] : _currentPath.Split(PathSeparator);
+    public string PagePart => _navigationPath.PagePart;
 
-    /// <summary>
-    /// Gets the crumbs of the current path, for example
-    /// <c>["projects", "atlas"]</c> for <c>projects/atlas</c>.
-    /// </summary>
+    public IReadOnlyList<string> Segments =>
+        CurrentPath.Length == 0
+            ? []
+            : CurrentPath.Split('/');
+
     public ObservableCollection<string> BreadcrumbItems { get; } = [];
 
-    public bool CanGoBack => _backStack.Count > 0;
+    public bool CanGoBack => _history.Back.Count > 0;
 
-    public bool CanGoForward => _forwardStack.Count > 0;
+    public bool CanGoForward => _history.Forward.Count > 0;
 
     public IRelayCommand GoBackCommand { get; }
 
     public IRelayCommand GoForwardCommand { get; }
 
-    /// <summary>
-    /// Registers the keys of the selectable sidebar items. The sidebar reports these from
-    /// its item tree; they are used to keep the sidebar selection in step with deep routes.
-    /// </summary>
-    public void SetSidebarKeys(IEnumerable<string> keys)
-    {
-        // TODO: 这个实现实在是不怎么优雅，待重构
-        _sidebarKeys = keys
-            .Where(static key => !string.IsNullOrWhiteSpace(key))
-            .Distinct(StringComparer.Ordinal)
-            .OrderByDescending(static key => key.Length)
-            .ToArray();
-
-        UpdateSidebarKey();
-    }
-
-    /// <summary>
-    /// Navigates to <paramref name="path"/>. Paths are compositional: the registered page
-    /// with the longest key that is a prefix of the path is displayed, so
-    /// <c>projects/atlas</c> can be handled by a page registered as <c>projects</c>.
-    /// </summary>
-    /// <returns><see langword="true"/> when the path was resolved; otherwise <see langword="false"/>.</returns>
     public bool NavigateTo(string? path)
     {
-        var normalizedPath = NormalizePath(path);
-
-        if (normalizedPath.Length == 0 ||
-            !TryResolve(normalizedPath, out var pageKey, out var page))
+        var normalizedPath = NavigationPath.Normalize(path);
+        if (normalizedPath.Length == 0)
+            return false;
+        if (CurrentPath == normalizedPath)
+            return true;
+        if (!_resolver.TryResolve(normalizedPath, out var pageKey, out var page))
         {
+            _logger.LogDebug("Ignored unresolvable path '{Path}'.", path);
             return false;
         }
-
-        if (string.Equals(_currentPath, normalizedPath, StringComparison.Ordinal))
-        {
-            return true;
-        }
-
-        if (_currentPath.Length > 0)
-        {
-            _backStack.Push(_currentPath);
-        }
-
-        _forwardStack.Clear();
+        _history.Record(CurrentPath);
         Apply(normalizedPath, pageKey, page);
+
+        _logger.LogDebug(
+            "Navigated to '{Path}' (page '{PageKey}').",
+            normalizedPath,
+            pageKey);
 
         return true;
     }
 
-    /// <summary>
-    /// Navigates to the previous path.
-    /// </summary>
-    /// <returns><see langword="true"/> when a previous entry existed.</returns>
-    /// 
-    public bool GoBack()
-    {
-        while (_backStack.TryPop(out var path))
-        {
-            if (!TryResolve(path, out var pageKey, out var page))
-            {
-                continue;
-            }
+    public void GoBack() =>
+        NavigateHistory(_history.Back, _history.Forward);
 
-            if (_currentPath.Length > 0)
-            {
-                _forwardStack.Push(_currentPath);
-            }
+    public void GoForward() =>
+        NavigateHistory(_history.Forward, _history.Back);
 
-            Apply(path, pageKey, page);
-            return true;
-        }
-
-        NotifyHistoryChanged();
-        return false;
-    }
-
-    /// <summary>
-    /// Navigates to the path that was active before the most recent back navigation.
-    /// </summary>
-    /// <returns><see langword="true"/> when a forward entry existed.</returns>
-    public bool GoForward()
-    {
-        while (_forwardStack.TryPop(out var path))
-        {
-            if (!TryResolve(path, out var pageKey, out var page))
-            {
-                continue;
-            }
-
-            if (_currentPath.Length > 0)
-            {
-                _backStack.Push(_currentPath);
-            }
-
-            Apply(path, pageKey, page);
-            return true;
-        }
-
-        NotifyHistoryChanged();
-        return false;
-    }
-
-    /// <summary>
-    /// Clears the back and forward history without changing the current page.
-    /// </summary>
     public void ClearHistory()
     {
-        _backStack.Clear();
-        _forwardStack.Clear();
+        _history.Clear();
+
         NotifyHistoryChanged();
     }
 
-    private bool TryResolve(
-        string path,
-        out string pageKey,
-        out ViewModelBase page)
+    private bool NavigateHistory(
+        Stack<string> source,
+        Stack<string> destination)
     {
-        var candidate = path;
-
-        while (candidate.Length > 0)
+        while (source.TryPop(out var path))
         {
-            if (_viewModels.TryCreate(candidate, out var viewModel))
+            if (!_resolver.TryResolve(path, out var pageKey, out var page))
             {
-                pageKey = candidate;
-                page = viewModel;
-                return true;
+                _logger.LogDebug(
+                    "Skipping unresolvable history entry '{Path}'.",
+                    path);
+
+                continue;
             }
 
-            var separatorIndex = candidate.LastIndexOf(PathSeparator);
-            candidate = separatorIndex < 0 ? string.Empty : candidate[..separatorIndex];
+            if (CurrentPath.Length > 0)
+            {
+                destination.Push(CurrentPath);
+            }
+
+            Apply(path, pageKey, page);
+
+            return true;
         }
 
-        pageKey = string.Empty;
-        page = null!;
+        NotifyHistoryChanged();
+
         return false;
     }
 
-    private void Apply(string path, string pageKey, ViewModelBase page)
+    private void Apply(
+        string path,
+        string pageKey,
+        ViewModelBase page)
     {
-        _currentPath = path;
+        ReleasePage();
+        _pageLifetime = new CancellationTokenSource();
+        page.Activate(_pageLifetime.Token);
+        UpdateNavigationPath(path);
 
         UpdateBreadcrumbItems();
-
-        OnPropertyChanged(nameof(CurrentPath));
-        OnPropertyChanged(nameof(Segments));
-        UpdateSidebarKey();
 
         PageKey = pageKey;
         CurrentPage = page;
@@ -259,47 +182,35 @@ public sealed partial class PageHost : ObservableObject
         NotifyHistoryChanged();
     }
 
-    private void UpdateBreadcrumbItems()
+    private void UpdateNavigationPath(string path)
     {
-        BreadcrumbItems.Clear();
+        var newPath = NavigationPath.Parse(path, _sidebar.Keys);
 
-        if (_currentPath.Length == 0)
+        if (_navigationPath == newPath)
         {
             return;
         }
 
-        foreach (var segment in _currentPath.Split(
-                     PathSeparator,
+        _navigationPath = newPath;
+
+        OnPropertyChanged(nameof(CurrentPath));
+        OnPropertyChanged(nameof(SidebarKey));
+        OnPropertyChanged(nameof(PagePart));
+        OnPropertyChanged(nameof(Segments));
+    }
+
+    private void OnSidebarChanged() => UpdateNavigationPath(CurrentPath);
+
+    private void UpdateBreadcrumbItems()
+    {
+        BreadcrumbItems.Clear();
+
+        foreach (var segment in CurrentPath.Split(
+                     '/',
                      StringSplitOptions.RemoveEmptyEntries))
         {
             BreadcrumbItems.Add(segment);
         }
-    }
-
-    private void UpdateSidebarKey()
-    {
-        SetProperty(
-            ref _sidebarKey,
-            ResolveSidebarKey(_currentPath),
-            nameof(SidebarKey));
-    }
-
-    private string? ResolveSidebarKey(string path)
-    {
-        // Keys are ordered longest first, so the first prefix match is the most specific
-        // sidebar item that can represent the route.
-        foreach (var key in _sidebarKeys)
-        {
-            if (path.Equals(key, StringComparison.Ordinal) ||
-                (path.Length > key.Length &&
-                 path[key.Length] == PathSeparator &&
-                 path.StartsWith(key, StringComparison.Ordinal)))
-            {
-                return key;
-            }
-        }
-
-        return null;
     }
 
     private void NotifyHistoryChanged()
@@ -311,17 +222,19 @@ public sealed partial class PageHost : ObservableObject
         GoForwardCommand.NotifyCanExecuteChanged();
     }
 
-    private static string NormalizePath(string? path)
+    private void ReleasePage()
     {
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            return string.Empty;
-        }
+        _pageLifetime?.Cancel();
+        _pageLifetime?.Dispose();
+        _pageLifetime = null;
+        CurrentPage?.Deactivate();
+    }
 
-        var segments = path.Split(
-            PathSeparator,
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        return string.Join(PathSeparator, segments);
+    public void Dispose()
+    {
+        _sidebar.Changed -= OnSidebarChanged;
+        _sidebar.Dispose();
+        ReleasePage();
+        CurrentPage = null;
     }
 }

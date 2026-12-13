@@ -1,3 +1,4 @@
+using Tark.Application.Services.Issues;
 using Mediator;
 
 using Tark.Application.Interfaces;
@@ -12,6 +13,7 @@ public sealed class DeleteStateHandler(
     IStateRepository repository,
     IProjectRepository projectRepository,
     IIssueRepository issueRepository,
+    IssueWorkflowService workflow,
     IUnitOfWork unitOfWork)
     : IRequestHandler<DeleteStateCommand, bool>
 {
@@ -38,7 +40,7 @@ public sealed class DeleteStateHandler(
         foreach (var issue in issues.Where(
             issue => issue.StateId == state.Id))
         {
-            issue.SetState(null);
+            workflow.Apply(issue, null);
             await issueRepository.UpdateAsync(issue, cancellationToken);
         }
 

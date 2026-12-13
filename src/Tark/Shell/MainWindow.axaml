@@ -2,7 +2,6 @@
                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                xmlns:vm="using:Tark.ViewModels"
                xmlns:views="using:Tark.Views"
-               xmlns:local="using:Tark.Domain.Entities.Workspaces"
                xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
                xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
                Width="1280"
@@ -16,16 +15,20 @@
     <arc:TitleBar Height="42">
       <arc:TitleBar.LeftContent>
         <arc:Select Variant="Ghost"
-                    ItemsSource="{Binding Workspaces}">
-          <arc:Select.ItemTemplate>
-            <DataTemplate x:DataType="local:Workspace">
-              <TextBlock Text="{Binding Name}" />
-            </DataTemplate>
-          </arc:Select.ItemTemplate>
-        </arc:Select>
+                    ItemsSource="{Binding Workspace.Workspaces}"
+                    DisplayMemberBinding="{Binding Name}"
+                    SelectedValue="{Binding Workspace.Current, Mode=TwoWay}" />
       </arc:TitleBar.LeftContent>
       <arc:TitleBar.CenterContent>
-        <arc:SearchField Width="400" />
+        <arc:SearchBox Width="400"
+                       OpenOnFocus="True"
+                       CloseOnEscape="True">
+          <arc:SearchBox.PopupContent>
+            <StackPanel>
+              <ScrollViewer />
+            </StackPanel>
+          </arc:SearchBox.PopupContent>
+        </arc:SearchBox>
       </arc:TitleBar.CenterContent>
       <arc:TitleBar.RightContent>
         <arc:ThemeSwitcher />

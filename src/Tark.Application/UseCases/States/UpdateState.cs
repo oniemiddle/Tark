@@ -1,3 +1,4 @@
+using Tark.Application.Services.Issues;
 using Mediator;
 
 using Tark.Application.DTOs;
@@ -13,6 +14,8 @@ public sealed record UpdateStateCommand(
 public sealed class UpdateStateHandler(
     IStateRepository repository,
     IProjectRepository projectRepository,
+    IIssueRepository issues,
+    IssueWorkflowService workflow,
     IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateStateCommand, bool>
 {
@@ -59,7 +62,12 @@ public sealed class UpdateStateHandler(
         state.UpdateDescription(dto.Description);
         state.SetColor(dto.Color);
         state.SetSequence(dto.Sequence);
-        state.SetGroup(dto.Group);
+        if (state.Group != dto.Group)
+        {
+            state.SetGroup(dto.Group);
+            foreach (var issue in await issues.ListAsync(x => x.StateId == state.Id, cancellationToken))
+                workflow.Apply(issue, state);
+        }
         state.SetTriage(dto.IsTriage);
         state.SetDefault(dto.IsDefault);
 

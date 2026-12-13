@@ -13,7 +13,7 @@ public sealed class DeleteWorkspaceHandler(
     IWorkspaceRepository repository,
     IProjectRepository projectRepository,
     ILabelRepository labelRepository,
-    ProjectCascadeDeleter projectCascadeDeleter,
+    IProjectCascadeDeleter projectCascadeDeleter,
     IUnitOfWork unitOfWork)
     : IRequestHandler<DeleteWorkspaceCommand, bool>
 {
@@ -21,6 +21,7 @@ public sealed class DeleteWorkspaceHandler(
         DeleteWorkspaceCommand command,
         CancellationToken cancellationToken)
     {
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         var workspace = await repository.GetByIdAsync(
             command.WorkspaceId,
             cancellationToken);
@@ -33,7 +34,7 @@ public sealed class DeleteWorkspaceHandler(
         foreach (var project in projects)
         {
             await projectCascadeDeleter.DeleteAsync(
-                project,
+                project.Id,
                 cancellationToken);
         }
 
@@ -44,6 +45,8 @@ public sealed class DeleteWorkspaceHandler(
             await labelRepository.DeleteAsync(label, cancellationToken);
 
         await repository.DeleteAsync(workspace, cancellationToken);
-        return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 }

@@ -1,8 +1,8 @@
+using Tark.Application.Services.Issues;
 using Microsoft.Extensions.DependencyInjection;
 
 using Tark.Application.Mappings;
 using Tark.Application.UseCases.Issues;
-using Tark.Application.UseCases.Projects;
 
 namespace Tark.Application;
 
@@ -25,8 +25,10 @@ public static class DependencyInjection
         services.AddSingleton<ModuleLinkMapper>();
 
         services.AddSingleton<IssueSequenceLock>();
+        services.AddScoped<IssueSequenceAllocator>();
+        services.AddScoped<IssueWorkflowService>();
+        services.AddScoped<IssueReferenceValidator>();
         services.AddScoped<IssueCascadeDeleter>();
-        services.AddScoped<ProjectCascadeDeleter>();
 
         return services;
     }

@@ -6,5 +6,9 @@ namespace Tark.ViewModels;
 
 public abstract class ViewModelBase : ObservableObject
 {
-    public LanguageManager Strings => LanguageManager.Instance;
+    public virtual void Activate(CancellationToken lifetime) { }
+
+    public virtual void Deactivate() { }
+
+    public static LanguageManager Strings => LanguageManager.Instance;
 }

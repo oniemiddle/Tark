@@ -10,7 +10,7 @@ public sealed record DeleteProjectCommand(Guid ProjectId)
 
 public sealed class DeleteProjectHandler(
     IProjectRepository repository,
-    ProjectCascadeDeleter cascadeDeleter,
+    IProjectCascadeDeleter cascadeDeleter,
     IUnitOfWork unitOfWork)
     : IRequestHandler<DeleteProjectCommand, bool>
 {
@@ -18,13 +18,15 @@ public sealed class DeleteProjectHandler(
         DeleteProjectCommand command,
         CancellationToken cancellationToken)
     {
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
         var project = await repository.GetByIdAsync(
             command.ProjectId,
             cancellationToken);
         if (project is null)
             return false;
 
-        await cascadeDeleter.DeleteAsync(project, cancellationToken);
-        return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
+        await cascadeDeleter.DeleteAsync(project.Id, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 }

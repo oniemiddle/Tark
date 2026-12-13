@@ -81,3 +81,7 @@ public record IssueRelationDto(
     int SequenceId,
     string Name,
     bool IsCompleted);
+
+public sealed record IssueListItem(Guid Id, Guid ProjectId, int SequenceId,
+    string Name, Guid? StateId, Guid? ParentId, IssuePriority Priority,
+    DateOnly? TargetDate, bool IsCompleted, bool IsArchived);

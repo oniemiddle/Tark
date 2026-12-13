@@ -13,9 +13,9 @@ public sealed class IsSetupCompletedHandler(
     async ValueTask<bool> IRequestHandler<IsSetupCompletedQuery, bool>.Handle(
         IsSetupCompletedQuery request, CancellationToken cancellationToken)
     {
-        var settings = await repository.GetAsync(
+        var settings = await repository.FindAsync(
             cancellationToken);
 
-        return settings.IsSetupCompleted;
+        return settings?.IsSetupCompleted == true;
     }
 }

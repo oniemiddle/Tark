@@ -1,3 +1,4 @@
+using Tark.Application.Services.Issues;
 using Mediator;
 
 using Tark.Application.Interfaces;
@@ -10,8 +11,7 @@ public sealed record CompleteIssueCommand(Guid IssueId)
 
 public sealed class CompleteIssueHandler(
     IIssueRepository repository,
-    IStateRepository stateRepository,
-    TimeProvider timeProvider,
+    IssueWorkflowService workflow,
     IUnitOfWork unitOfWork)
     : IRequestHandler<CompleteIssueCommand, bool>
 {
@@ -25,17 +25,9 @@ public sealed class CompleteIssueHandler(
         if (issue is null)
             return false;
 
-        var states = await stateRepository.ListByProjectAsync(
-            issue.ProjectId,
-            cancellationToken);
-        var completed = states.FirstOrDefault(
-            state => state.Group == StateGroup.Completed);
-        if (completed is not null)
-            issue.SetState(completed.Id);
-
-        issue.Complete(timeProvider.GetUtcNow());
-
+        await workflow.SetCompletionAsync(issue, true, cancellationToken);
         await repository.UpdateAsync(issue, cancellationToken);
-        return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return true;
     }
 }

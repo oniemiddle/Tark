@@ -17,6 +17,7 @@ public static class ArcAppSetup
                     .Accent(ArcAccentPreset.Neutral)
                     .Compact()
                  );
+             arc.UseArcSmoothScrolling();
              arc.UseLanguages(
                 defaultLanguage: LanguageTags.ZhCN,
                 supportedLanguages:

@@ -1,28 +1,17 @@
 using Mediator;
 
 using Tark.Application.DTOs;
-using Tark.Application.Interfaces.Repositories;
-using Tark.Application.Mappings;
+using Tark.Application.Interfaces.Queries;
 
 namespace Tark.Application.UseCases.Workspaces;
 
 public sealed record GetWorkspacesQuery
     : IRequest<IReadOnlyList<WorkspaceDto>>;
 
-public sealed class GetWorkspacesHandler(
-    IWorkspaceRepository repository,
-    WorkspaceMapper mapper)
+public sealed class GetWorkspacesHandler(IWorkspaceQueries queries)
     : IRequestHandler<GetWorkspacesQuery, IReadOnlyList<WorkspaceDto>>
 {
     public async ValueTask<IReadOnlyList<WorkspaceDto>> Handle(
-        GetWorkspacesQuery query,
-        CancellationToken cancellationToken)
-    {
-        var workspaces = await repository.GetAllAsync(cancellationToken);
-
-        return workspaces
-            .OrderBy(workspace => workspace.Name)
-            .Select(mapper.ToDto)
-            .ToArray();
-    }
+        GetWorkspacesQuery query, CancellationToken token) =>
+        await queries.ListAsync(token);
 }

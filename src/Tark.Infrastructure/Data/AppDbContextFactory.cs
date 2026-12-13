@@ -22,10 +22,11 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
             .AddEnvironmentVariables()
             .Build();
 
-        string connection = configuration
-            .GetConnectionString("DefaultConnection")
-            ?? throw new InvalidOperationException(
-                "Connection string 'DefaultConnection' was not found.");
+        var paths = ApplicationPaths.Default;
+        var configured = configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(configured))
+            Directory.CreateDirectory(paths.DataDirectory);
+        var connection = ApplicationPaths.Resolve(configured, paths);
 
         DbContextOptions<AppDbContext> options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(connection)

@@ -4,10 +4,10 @@ namespace Tark.Application.Interfaces.Repositories;
 
 public interface IApplicationSettingsRepository
 {
-    Task<ApplicationSettings> GetAsync(
+    Task<ApplicationSettings?> FindAsync(
         CancellationToken cancellationToken);
 
-    Task SaveAsync(
+    Task AddAsync(
         ApplicationSettings settings,
         CancellationToken cancellationToken);
 }

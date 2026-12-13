@@ -28,6 +28,14 @@
     <arc:Sidebar DockPanel.Dock="Left"
                  arc:ArcThemeScope.Density="Default"
                  SelectedKey="{Binding PageHost.SidebarKey, Mode=TwoWay}"
+                 SectionsSource="{Binding PageHost.SidebarSections}"
+                 SectionHeaderMemberBinding="{Binding Header^, DataType=vm:SidebarSectionViewModel}"
+                 SectionItemsMemberBinding="{Binding Children, DataType=vm:SidebarSectionViewModel}"
+                 LabelMemberBinding="{Binding Header^, DataType=vm:SidebarItemViewModel}"
+                 KeyMemberBinding="{Binding Key, DataType=vm:SidebarItemViewModel}"
+                 IconMemberBinding="{Binding Icon, DataType=vm:SidebarItemViewModel}"
+                 BadgeMemberBinding="{Binding Badge, DataType=vm:SidebarItemViewModel}"
+                 ChildrenMemberBinding="{Binding Children, DataType=vm:SidebarItemViewModel}"
                  x:Name="Nav">
       <arc:Sidebar.Header>
         <StackPanel Orientation="Horizontal"
@@ -50,26 +58,6 @@
                      Foreground="{arc:ArcDesignTokenResource Foreground}" />
         </StackPanel>
       </arc:Sidebar.Header>
-      <arc:SidebarSection>
-        <arc:SidebarItem Key="home"
-                         Label="{Binding Strings.MainView_Home^}"
-                         Icon="{x:Static arc:ArcIcons.House}" />
-        <arc:SidebarItem Key="inbox"
-                         Label="收件箱"
-                         Icon="{x:Static arc:ArcIcons.Inbox}"
-                         Badge="4" />
-      </arc:SidebarSection>
-      <arc:SidebarSection Header="工作区">
-        <arc:SidebarItem Key="projects"
-                         Label="项目"
-                         Icon="{x:Static arc:ArcIcons.Folder}"
-                         IsExpanded="True">
-          <arc:SidebarItem Key="projects/atlas"
-                           Label="Atlas" />
-          <arc:SidebarItem Key="projects/beacon"
-                           Label="Beacon" />
-        </arc:SidebarItem>
-      </arc:SidebarSection>
     </arc:Sidebar>
     <StackPanel Margin="6,0">
       <arc:Breadcrumb ItemsSource="{Binding PageHost.BreadcrumbItems}">

@@ -73,7 +73,8 @@ public class Repository<TEntity>(AppDbContext context)
         TEntity entity,
         CancellationToken cancellationToken = default)
     {
-        Set.Update(entity);
+        if (Context.Entry(entity).State == EntityState.Detached)
+            Set.Update(entity);
         return Task.CompletedTask;
     }
 

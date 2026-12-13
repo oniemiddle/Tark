@@ -61,23 +61,10 @@ public class AppDbContext(
         ApplySoftDeleteQueryFilters(modelBuilder);
     }
 
-    public override int SaveChanges()
-    {
-        ApplyTimestampsAndSoftDelete();
-        return base.SaveChanges();
-    }
-
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ApplyTimestampsAndSoftDelete();
         return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
-
-    public override Task<int> SaveChangesAsync(
-        CancellationToken cancellationToken = default)
-    {
-        ApplyTimestampsAndSoftDelete();
-        return base.SaveChangesAsync(cancellationToken);
     }
 
     public override Task<int> SaveChangesAsync(

@@ -1,37 +1,47 @@
 <Project>
-    <PropertyGroup>
-        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-        <AvaloniaVersion>12.2.1</AvaloniaVersion>
-        <EFCoreVersion>11.0.0</EFCoreVersion>
-        <ArcVersion>1.3.3-preview.10</ArcVersion>
-    </PropertyGroup>
-    <ItemGroup>
-      <!-- Avalonia -->
-        <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
-        <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
-        <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
-      <!-- Arc -->
-        <PackageVersion Include="TKCode.Arc" Version="$(ArcVersion)" />
-        <PackageVersion Include="TKCode.Arc.Blocks" Version="$(ArcVersion)" />
-        <PackageVersion Include="TKCode.Arc.Fonts" Version="$(ArcVersion)" />
-        <PackageVersion Include="TKCode.Arc.Icons.Lucide" Version="$(ArcVersion)" />
-        <PackageVersion Include="TKCode.Arc.Themes.Corners" Version="$(ArcVersion)" />
-      <!-- EFCore -->
-        <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EFCoreVersion)" />
-        <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EFCoreVersion)" />
-        <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(EFCoreVersion)" />
-      <!-- App Infrastructure -->
-        <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-        <PackageVersion Include="Irihi.Lingua" Version="1.1.0" />
-        <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-        <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
-        <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
-        <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
-        <PackageVersion Include="StaticViewLocator" Version="0.8.0" />
-      <!-- Roslyn -->
-        <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
-        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    </ItemGroup>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <AvaloniaVersion>12.2.1</AvaloniaVersion>
+    <EFCoreVersion>11.0.0</EFCoreVersion>
+    <ArcVersion>1.3.3</ArcVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <!-- Avalonia -->
+    <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <!-- Arc -->
+    <PackageVersion Include="TKCode.Arc" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.Blocks" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.Fonts" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.Icons.Lucide" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.Themes.Corners" Version="$(ArcVersion)" />
+    <!-- EFCore -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EFCoreVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EFCoreVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(EFCoreVersion)" />
+    <!-- App Infrastructure -->
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Irihi.Lingua" Version="1.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+    <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
+    <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
+    <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
+    <PackageVersion Include="StaticViewLocator" Version="0.8.0" />
+    <!-- Roslyn -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <!-- Logging -->
+    <PackageVersion Include="Serilog" Version="4.4.0" />
+    <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
+    <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageVersion Include="R3" Version="1.3.1" />
+    <PackageVersion Include="R3Extensions.Avalonia" Version="1.3.1" />
+  </ItemGroup>
 </Project>

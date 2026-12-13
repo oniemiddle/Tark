@@ -7,7 +7,7 @@
   
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
-    <AdditionalFiles Include="Localization\*.json" />
+    <AdditionalFiles Include="Resources\Strings*.json" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +28,12 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Irihi.Lingua" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Extensions.Logging" />
+    <PackageReference Include="Serilog.Sinks.Console" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="R3" />
+    <PackageReference Include="R3Extensions.Avalonia" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Tark.Application\Tark.Application.csproj" />

@@ -1,3 +1,6 @@
+using Tark.Application.Interfaces.Queries;
+using Tark.Application.UseCases.Projects;
+using Tark.Infrastructure.Queries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,17 +25,13 @@ public static class DependencyInjection
     {
         services.AddSingleton(TimeProvider.System);
 
-        // TODO: db.sqlite 目前按进程工作目录解析，位置不稳定；
-        // 应改为固定路径（如 %LOCALAPPDATA%\Tark\db.sqlite），并接入 ApplicationSettings.DataDirectory。
-        var connectionString = configuration
-            .GetConnectionString("DefaultConnection")
-            ?? throw new InvalidOperationException(
-                "Connection string 'DefaultConnection' was not found.");
-
-        services.AddDbContext<AppDbContext>((serviceProvider, options) =>
-        {
-            options.UseSqlite(connectionString);
-        });
+        var configured = configuration.GetConnectionString("DefaultConnection");
+        services.AddSingleton<IApplicationPaths>(ApplicationPaths.Default);
+        services.AddSingleton(sp => new DatabaseInitializer(
+            sp.GetRequiredService<IApplicationPaths>(), string.IsNullOrWhiteSpace(configured)));
+        services.AddDbContext<AppDbContext>((provider, options) =>
+            options.UseSqlite(ApplicationPaths.Resolve(configured,
+                provider.GetRequiredService<IApplicationPaths>())));
 
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
@@ -48,6 +47,10 @@ public static class DependencyInjection
         services.AddScoped<ICycleRepository, CycleRepository>();
         services.AddScoped<IModuleRepository, ModuleRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IWorkspaceQueries, WorkspaceQueries>();
+        services.AddScoped<IProjectQueries, ProjectQueries>();
+        services.AddScoped<IIssueQueries, IssueQueries>();
+        services.AddScoped<IProjectCascadeDeleter, ProjectCascadeDeleter>();
 
         return services;
     }

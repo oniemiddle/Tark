@@ -1,3 +1,4 @@
+using Tark.Application.Services.Issues;
 using Mediator;
 
 using Tark.Application.DTOs;
@@ -12,10 +13,8 @@ public sealed record UpdateIssueCommand(
 
 public sealed class UpdateIssueHandler(
     IIssueRepository repository,
-    IStateRepository stateRepository,
-    IIssueTypeRepository issueTypeRepository,
-    IEstimatePointRepository estimatePointRepository,
-    IEstimateRepository estimateRepository,
+    IssueReferenceValidator validator,
+    IssueWorkflowService workflow,
     IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateIssueCommand, bool>
 {
@@ -31,50 +30,8 @@ public sealed class UpdateIssueHandler(
 
         var dto = command.Issue;
 
-        if (dto.StateId.HasValue)
-        {
-            var state = await stateRepository.GetByIdAsync(
-                dto.StateId.Value,
-                cancellationToken)
-                ?? throw new InvalidOperationException(
-                    "State was not found.");
-
-            if (state.ProjectId != issue.ProjectId)
-                throw new InvalidOperationException(
-                    "State does not belong to this project.");
-        }
-
-        if (dto.TypeId.HasValue)
-        {
-            var type = await issueTypeRepository.GetByIdAsync(
-                dto.TypeId.Value,
-                cancellationToken)
-                ?? throw new InvalidOperationException(
-                    "Issue type was not found.");
-
-            if (type.ProjectId != issue.ProjectId)
-                throw new InvalidOperationException(
-                    "Issue type does not belong to this project.");
-        }
-
-        if (dto.EstimatePointId.HasValue)
-        {
-            var point = await estimatePointRepository.GetByIdAsync(
-                dto.EstimatePointId.Value,
-                cancellationToken)
-                ?? throw new InvalidOperationException(
-                    "Estimate point was not found.");
-
-            var estimate = await estimateRepository.GetByIdAsync(
-                point.EstimateId,
-                cancellationToken)
-                ?? throw new InvalidOperationException(
-                    "Estimate was not found.");
-
-            if (estimate.ProjectId != issue.ProjectId)
-                throw new InvalidOperationException(
-                    "Estimate does not belong to this project.");
-        }
+        await validator.ValidateAsync(issue.ProjectId, null, dto.TypeId, dto.EstimatePointId, cancellationToken);
+        var state = await workflow.ResolveAsync(issue.ProjectId, dto.StateId, cancellationToken);
 
         issue.Rename(dto.Name);
         issue.UpdateDescription(
@@ -83,7 +40,7 @@ public sealed class UpdateIssueHandler(
             dto.DescriptionStripped);
         issue.SetPriority(dto.Priority);
         issue.SetDates(dto.StartDate, dto.TargetDate);
-        issue.SetState(dto.StateId);
+        workflow.Apply(issue, state);
         issue.SetType(dto.TypeId);
         issue.SetEstimatePoint(dto.EstimatePointId);
         issue.SetPoint(dto.Point);

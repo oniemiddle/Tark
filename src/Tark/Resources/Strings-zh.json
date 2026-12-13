@@ -1,0 +1,26 @@
+{
+  "MainView": {
+    "Home": "主页"
+  },
+  "ErrorView": {
+    "Title": "Tark 启动失败",
+    "LogPath": "日志目录：",
+    "OpenLogs": "打开日志目录",
+    "Close": "关闭"
+  },
+  "Setup": {
+    "Create": "创建工作区",
+    "Title": "新建工作区",
+    "Name": "工作区名称",
+    "Required": "请输入工作区名称。",
+    "Duplicate": "该名称已被使用，请换一个名称。",
+    "Completed": "初始化已完成。",
+    "Failed": "无法创建工作区，请重试。"
+  },
+  "Import": {
+    "Accept": "复制并继续",
+    "Cancel": "取消并退出",
+    "Source": "检测到旧版数据库",
+    "Destination": "将复制到以下位置，原数据库将保留。"
+  }
+}

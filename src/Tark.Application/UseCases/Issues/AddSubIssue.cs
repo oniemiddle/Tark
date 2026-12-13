@@ -1,3 +1,4 @@
+using Tark.Application.Services.Issues;
 using Mediator;
 
 using Tark.Application.DTOs;
@@ -14,8 +15,8 @@ public sealed record AddSubIssueCommand(
 
 public sealed class AddSubIssueHandler(
     IIssueRepository repository,
-    IssueSequenceLock sequenceLock,
-    IUnitOfWork unitOfWork,
+    IssueSequenceAllocator allocator,
+    IssueWorkflowService workflow,
     IssueMapper mapper)
     : IRequestHandler<AddSubIssueCommand, IssueDto>
 {
@@ -26,38 +27,16 @@ public sealed class AddSubIssueHandler(
         var parent = await repository.GetByIdAsync(
             command.ParentIssueId,
             cancellationToken)
-            ?? throw new KeyNotFoundException(
-                $"Issue '{command.ParentIssueId}' was not found.");
+            ?? throw new BusinessException("issue.invalid_parent");
 
-        // Hold the gate from allocation through persistence so concurrent
-        // creations cannot read the same next sequence.
-        using var sequenceSlot = await sequenceLock.AcquireAsync(
-            cancellationToken);
-
-        var sequence = await repository.GetNextSequenceAsync(
-            parent.ProjectId,
-            cancellationToken);
-
-        var child = new Issue(
-            parent.ProjectId,
-            sequence,
-            command.Name,
-            parentId: parent.Id,
-            stateId: parent.StateId,
-            typeId: parent.TypeId);
-
-        await repository.AddAsync(child, cancellationToken);
-        await repository.AddSequenceAsync(
-            parent.ProjectId,
-            child.Id,
-            sequence,
-            cancellationToken);
-
-        var result = await unitOfWork.SaveChangesAsync(cancellationToken);
-        if (result <= 0)
-            throw new InvalidOperationException(
-                "Sub-issue creation failed.");
-
+        var state = await workflow.ResolveAsync(parent.ProjectId, parent.StateId, cancellationToken);
+        var child = await allocator.CreateAsync(parent.ProjectId, sequence =>
+        {
+            var created = new Issue(parent.ProjectId, sequence, command.Name,
+                parentId: parent.Id, typeId: parent.TypeId);
+            workflow.Apply(created, state);
+            return created;
+        }, cancellationToken);
         return mapper.ToDto(child);
     }
 }

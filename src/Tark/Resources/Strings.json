@@ -1,0 +1,26 @@
+{
+  "MainView": {
+    "Home": "Home"
+  },
+  "ErrorView": {
+    "Title": "Tark could not start",
+    "LogPath": "Logs:",
+    "OpenLogs": "Open logs folder",
+    "Close": "Close"
+  },
+  "Setup": {
+    "Create": "Create workspace",
+    "Title": "New workspace",
+    "Name": "Workspace name",
+    "Required": "Enter a workspace name.",
+    "Duplicate": "This workspace name is already taken.",
+    "Completed": "Setup has already finished.",
+    "Failed": "Could not create the workspace. Try again."
+  },
+  "Import": {
+    "Accept": "Copy and continue",
+    "Cancel": "Cancel and exit",
+    "Source": "Existing database found",
+    "Destination": "Copy to this location and keep the original database."
+  }
+}

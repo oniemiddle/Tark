@@ -1,3 +1,4 @@
+using Tark.Application.Services.Issues;
 using Mediator;
 
 using Tark.Application.Interfaces;
@@ -11,7 +12,7 @@ public sealed record MoveIssueStateCommand(
 
 public sealed class MoveIssueStateHandler(
     IIssueRepository repository,
-    IStateRepository stateRepository,
+    IssueWorkflowService workflow,
     IUnitOfWork unitOfWork)
     : IRequestHandler<MoveIssueStateCommand, bool>
 {
@@ -25,21 +26,9 @@ public sealed class MoveIssueStateHandler(
         if (issue is null)
             return false;
 
-        if (command.StateId.HasValue)
-        {
-            var state = await stateRepository.GetByIdAsync(
-                command.StateId.Value,
-                cancellationToken)
-                ?? throw new InvalidOperationException(
-                    "State was not found.");
-
-            if (state.ProjectId != issue.ProjectId)
-                throw new InvalidOperationException(
-                    "State does not belong to this project.");
-        }
-
-        issue.SetState(command.StateId);
+        workflow.Apply(issue, await workflow.ResolveAsync(issue.ProjectId, command.StateId, cancellationToken));
         await repository.UpdateAsync(issue, cancellationToken);
-        return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return true;
     }
 }

@@ -20,24 +20,16 @@
   </arc:ArcWindow.Styles>
   <arc:MultiStepForm x:Name="StepForm"
                      CompleteCommand="{Binding CompletedCommand}"
-                     CompleteLabel="Create workspace"
-                     SuccessTitle="You're in"
-                     SuccessDescription="Your workspace is ready.">
+                     CompleteLabel="{Binding Strings.Setup_Create^}">
     <arc:MultiStepFormStep Id="workspace"
-                           Title="Workspace basics"
-                           Description="Give it a short, memorable name.">
-      <arc:Input Label="Workspace name"
-                 Text="{Binding FirstWorkspace}" />
-    </arc:MultiStepFormStep>
-    <!-- TODO: "Pick a lead" 步骤是硬编码演示数据，未绑定 SetupViewModel，也未持久化。 -->
-    <arc:MultiStepFormStep Id="lead"
-                           Title="Pick a lead">
-      <arc:Combobox Label="Lead"
-                    SelectedIndex="0">
-        <arc:SelectItem Content="Priya Raman" />
-        <arc:SelectItem Content="Tomás Ortega" />
-        <arc:SelectItem Content="June Whitfield" />
-      </arc:Combobox>
+                           Title="{Binding Strings.Setup_Title^}">
+      <StackPanel Spacing="8">
+        <arc:Input Label="{Binding Strings.Setup_Name^}"
+                   Text="{Binding FirstWorkspace, Mode=TwoWay}" />
+        <TextBlock IsVisible="{Binding HasError}"
+                   Text="{Binding Error^}"
+                   TextWrapping="Wrap" />
+      </StackPanel>
     </arc:MultiStepFormStep>
   </arc:MultiStepForm>
 </arc:ArcWindow>

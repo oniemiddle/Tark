@@ -1,0 +1,33 @@
+<arc:ArcWindow xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+               x:Class="Tark.Views.FatalErrorWindow"
+               Title="Tark"
+               Width="560"
+               SizeToContent="Height"
+               MinHeight="220"
+               WindowStartupLocation="CenterScreen"
+               CanResize="False"
+               IsTitleBarVisible="False">
+  <StackPanel Margin="24"
+              Spacing="14">
+    <TextBlock x:Name="TitleText"
+               FontSize="18"
+               FontWeight="SemiBold"
+               TextWrapping="Wrap" />
+    <TextBlock x:Name="MessageText"
+               TextWrapping="Wrap" />
+    <TextBlock x:Name="LogPathText"
+               FontFamily="Consolas"
+               Opacity="0.7"
+               TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal"
+                Spacing="8"
+                HorizontalAlignment="Right">
+      <Button x:Name="OpenLogsButton"
+              Click="OnOpenLogsClick" />
+      <Button x:Name="CloseButton"
+              Click="OnCloseClick" />
+    </StackPanel>
+  </StackPanel>
+</arc:ArcWindow>

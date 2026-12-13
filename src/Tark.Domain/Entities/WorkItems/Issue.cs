@@ -113,10 +113,13 @@ public sealed class Issue : Entity
         TargetDate = targetDate;
     }
 
-    public void SetState(Guid? stateId)
+    public void ChangeState(Guid? stateId, StateGroup? group, DateTimeOffset now)
     {
         EnsureOptionalIdIsValid(stateId, nameof(stateId));
+        if (stateId.HasValue != group.HasValue)
+            throw new ArgumentException("State and group must be supplied together.");
         StateId = stateId;
+        CompletedAt = group == StateGroup.Completed ? CompletedAt ?? now : null;
     }
 
     public void SetType(Guid? typeId)
@@ -165,16 +168,6 @@ public sealed class Issue : Entity
     {
         ExternalSource = source;
         ExternalId = id;
-    }
-
-    public void Complete(DateTimeOffset completedAt)
-    {
-        CompletedAt = completedAt;
-    }
-
-    public void Reopen()
-    {
-        CompletedAt = null;
     }
 
     public void Archive(DateTimeOffset archivedAt)

@@ -1,3 +1,4 @@
+using Tark.Application.Services.Issues;
 using Mediator;
 
 using Tark.Application.Interfaces;
@@ -10,7 +11,7 @@ public sealed record ReopenIssueCommand(Guid IssueId)
 
 public sealed class ReopenIssueHandler(
     IIssueRepository repository,
-    IStateRepository stateRepository,
+    IssueWorkflowService workflow,
     IUnitOfWork unitOfWork)
     : IRequestHandler<ReopenIssueCommand, bool>
 {
@@ -24,19 +25,9 @@ public sealed class ReopenIssueHandler(
         if (issue is null)
             return false;
 
-        var states = await stateRepository.ListByProjectAsync(
-            issue.ProjectId,
-            cancellationToken);
-        var reopenState = states.FirstOrDefault(
-                state => state.Group == StateGroup.Unstarted)
-            ?? states.FirstOrDefault(
-                state => state.Group == StateGroup.Backlog);
-        if (reopenState is not null)
-            issue.SetState(reopenState.Id);
-
-        issue.Reopen();
-
+        await workflow.SetCompletionAsync(issue, false, cancellationToken);
         await repository.UpdateAsync(issue, cancellationToken);
-        return await unitOfWork.SaveChangesAsync(cancellationToken) > 0;
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return true;
     }
 }
