@@ -1,5 +1,7 @@
 using Avalonia.Media;
 
+using CommunityToolkit.Mvvm.ComponentModel;
+
 using Tark.Application.DTOs;
 using Tark.Application.UseCases.Issues;
 using Tark.Domain.Enums;
@@ -47,15 +49,23 @@ public sealed record ProjectRow(ProjectDto Project, int Total, int Completed)
         ? Project.Identifier[..1] : Project.Emoji;
 }
 
-public sealed record WorkRow(WorkItemSummary Item, ProjectDto Project, WorkflowState? State)
+public sealed partial class WorkRow(WorkItemSummary item, ProjectDto project, WorkflowState? state) : ObservableObject
 {
+    public WorkItemSummary Item { get; } = item;
+    public ProjectDto Project { get; } = project;
+    public WorkflowState? State { get; } = state;
+    [ObservableProperty] public partial WorkspaceBoard? Actions { get; internal set; }
+    public IObservable<string?> CompletionLabel => Item.IsCompleted
+        ? ViewModelBase.Strings.Work_Reopen : ViewModelBase.Strings.Work_Complete;
+    public IObservable<string?> ArchiveLabel => Item.IsArchived
+        ? ViewModelBase.Strings.Work_Unarchive : ViewModelBase.Strings.Work_Archive;
     public string Key => $"{Project.Identifier}-{Item.SequenceId}";
     public string ParentLabel => $"{Key}  {Item.Name}";
     public string StateName => State?.Name ?? "–";
     public string? Due => Item.TargetDate?.ToString("d", ViewModelBase.Strings.CurrentCulture);
     public bool IsOpen => !Item.IsCompleted && State?.Group != StateGroup.Cancelled;
     public bool Overdue => IsOpen && Item.TargetDate < DateOnly.FromDateTime(DateTime.Today);
-    public IBrush StateBrush { get; } = Color.TryParse(State?.Color, out var color)
+    public IBrush StateBrush { get; } = Color.TryParse(state?.Color, out var color)
         ? new SolidColorBrush(color) : Brushes.Gray;
     public IObservable<string?> Priority => Item.Priority switch
     {

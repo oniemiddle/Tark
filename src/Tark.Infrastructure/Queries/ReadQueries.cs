@@ -45,10 +45,10 @@ public sealed class IssueQueries(AppDbContext db) : IIssueQueries
         var projects = db.Projects.Where(p => p.WorkspaceId == workspaceId && p.ArchivedAt == null)
             .Select(p => p.Id);
         var items = await db.Issues
-            .Where(i => projects.Contains(i.ProjectId) && i.ArchivedAt == null)
+            .Where(i => projects.Contains(i.ProjectId))
             .Select(i => new WorkItemSummary(i.Id, i.ProjectId, i.SequenceId, i.Name,
                 i.StateId, i.ParentId, i.Priority, i.TargetDate, i.CompletedAt != null, i.IsDraft,
-                i.UpdatedAt ?? i.CreatedAt))
+                i.UpdatedAt ?? i.CreatedAt, i.ArchivedAt != null))
             .ToListAsync(token);
         var states = await db.States
             .Where(s => projects.Contains(s.ProjectId))

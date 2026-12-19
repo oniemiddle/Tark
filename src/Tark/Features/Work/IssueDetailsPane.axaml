@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+             xmlns:vm="using:Tark.ViewModels"
+             xmlns:views="using:Tark.Views"
+             xmlns:enums="using:Tark.Domain.Enums"
+             x:Class="Tark.Views.IssueDetailsPane"
+             x:DataType="vm:IssueDetails">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="arc|Button">
+      <Setter Property="Size" Value="Small" />
+      <Setter Property="Variant" Value="Secondary" />
+    </Style>
+    <Style Selector="arc|Button.remove">
+      <Setter Property="Variant" Value="Ghost" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Spacing="8" Margin="0,0,12,8">
+      <TextBlock Text="{Binding Strings.Work_DetailHint^}" TextWrapping="Wrap"
+                 Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+      <StackPanel Spacing="6" IsVisible="{Binding AllowChildren}">
+        <TextBlock Classes="section" Text="{Binding Strings.Work_SubItems^}" />
+        <ItemsControl ItemsSource="{Binding Children}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChildRow">
+              <Grid ColumnDefinitions="Auto,*,Auto" Margin="{Binding Indent}" ColumnSpacing="6">
+                <TextBlock Text="↳" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Label}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" arc:Tooltip.Tip="{Binding Label}" />
+                <arc:Button Grid.Column="2" Classes="remove" IsVisible="{Binding Direct}"
+                            Content="{Binding $parent[views:IssueDetailsPane].((vm:IssueDetails)DataContext).Strings.Work_Detach^}"
+                            Command="{Binding $parent[views:IssueDetailsPane].((vm:IssueDetails)DataContext).DetachCommand}"
+                            CommandParameter="{Binding}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+          <TextBox Text="{Binding ChildName, Mode=TwoWay}" MaxLength="500"
+                   PlaceholderText="{Binding Strings.Work_ChildName^}" />
+          <arc:Button Grid.Column="1" Command="{Binding AddChildCommand}" Content="{Binding Strings.Work_Add^}"
+                      IsEnabled="{Binding ChildName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </Grid>
+      </StackPanel>
+      <TextBlock Classes="section" Margin="0,6,0,0" Text="{Binding Strings.Work_Relations^}" />
+      <ItemsControl ItemsSource="{Binding Connections}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ConnectionRow">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <TextBlock Text="{Binding Kind^}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding Label}" TextTrimming="CharacterEllipsis"
+                         VerticalAlignment="Center" arc:Tooltip.Tip="{Binding Label}" />
+              <arc:Button Grid.Column="2" Classes="remove"
+                          Content="{Binding $parent[views:IssueDetailsPane].((vm:IssueDetails)DataContext).Strings.Work_Remove^}"
+                          Command="{Binding $parent[views:IssueDetailsPane].((vm:IssueDetails)DataContext).DisconnectCommand}"
+                          CommandParameter="{Binding}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+        <arc:Select SelectedValue="{Binding Relation, Mode=TwoWay}" MinWidth="122"
+                    AutomationProperties.Name="{Binding Strings.Work_Relations^}">
+          <arc:SelectItem Content="{Binding Strings.Work_RelatesTo^}" Value="{x:Static enums:IssueRelationType.RelatesTo}" />
+          <arc:SelectItem Content="{Binding Strings.Work_BlockedBy^}" Value="{x:Static enums:IssueRelationType.BlockedBy}" />
+          <arc:SelectItem Content="{Binding Strings.Work_Duplicate^}" Value="{x:Static enums:IssueRelationType.Duplicate}" />
+          <arc:SelectItem Content="{Binding Strings.Work_StartBefore^}" Value="{x:Static enums:IssueRelationType.StartBefore}" />
+          <arc:SelectItem Content="{Binding Strings.Work_FinishBefore^}" Value="{x:Static enums:IssueRelationType.FinishBefore}" />
+          <arc:SelectItem Content="{Binding Strings.Work_ImplementedBy^}" Value="{x:Static enums:IssueRelationType.ImplementedBy}" />
+        </arc:Select>
+        <arc:Combobox Grid.Column="1" Size="Small" ItemsSource="{Binding Targets}"
+                      DisplayMemberBinding="{Binding ParentLabel, DataType=vm:WorkRow}"
+                      SelectedValue="{Binding Target, Mode=TwoWay}" MenuMinWidth="240"
+                      Placeholder="{Binding Strings.Work_ChooseItem^}" />
+        <arc:Button Grid.Column="2" Command="{Binding ConnectCommand}" Content="{Binding Strings.Work_Add^}"
+                    IsEnabled="{Binding Target, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </Grid>
+      <TextBlock IsVisible="{Binding DuplicateEdge}" Text="{Binding Strings.Work_DuplicateEdge^}" />
+      <TextBlock Classes="section" Margin="0,6,0,0" Text="{Binding Strings.Work_Links^}" />
+      <ItemsControl ItemsSource="{Binding Links}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:LinkRow">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <arc:Button HorizontalAlignment="Left" Variant="Ghost" Click="OpenLink" arc:Tooltip.Tip="{Binding Url}">
+                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+              </arc:Button>
+              <arc:Button Grid.Column="1" Classes="remove"
+                          Content="{Binding $parent[views:IssueDetailsPane].((vm:IssueDetails)DataContext).Strings.Work_Remove^}"
+                          Command="{Binding $parent[views:IssueDetailsPane].((vm:IssueDetails)DataContext).RemoveLinkCommand}"
+                          CommandParameter="{Binding}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Grid ColumnDefinitions="2*,3*,Auto" ColumnSpacing="6">
+        <TextBox Text="{Binding LinkTitle, Mode=TwoWay}" MaxLength="200"
+                 PlaceholderText="{Binding Strings.Work_LinkTitle^}" />
+        <TextBox Grid.Column="1" Text="{Binding LinkUrl, Mode=TwoWay}" MaxLength="1000"
+                 PlaceholderText="https://" AutomationProperties.Name="{Binding Strings.Work_Links^}" />
+        <arc:Button Grid.Column="2" Command="{Binding AddLinkCommand}" Content="{Binding Strings.Work_Add^}"
+                    IsEnabled="{Binding LinkUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </Grid>
+      <TextBlock IsVisible="{Binding InvalidLink}" Text="{Binding Strings.Work_InvalidLink^}" Foreground="IndianRed" />
+      <TextBlock IsVisible="{Binding OpenFailed}" Text="{Binding Strings.Work_OpenFailed^}" Foreground="IndianRed" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

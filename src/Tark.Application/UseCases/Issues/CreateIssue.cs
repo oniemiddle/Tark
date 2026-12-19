@@ -14,8 +14,8 @@ public sealed record CreateIssueCommand(IssueCreateDto Issue)
     : IRequest<IssueDto>
 {
     public IReadOnlyList<Guid> LabelIds { get; init; } = [];
-    public Guid? CycleId { get; init; }
-    public Guid? ModuleId { get; init; }
+    public IReadOnlyList<Guid> CycleIds { get; init; } = [];
+    public IReadOnlyList<Guid> ModuleIds { get; init; } = [];
 }
 
 public sealed class CreateIssueHandler(
@@ -42,7 +42,7 @@ public sealed class CreateIssueHandler(
         await validator.ValidateAsync(project.Id, dto.ParentId, dto.TypeId, dto.EstimatePointId, cancellationToken);
         var state = await workflow.ResolveAsync(project.Id, dto.StateId ?? project.DefaultStateId, cancellationToken);
         // The link handlers save through the same scoped unit of work.
-        var hasLinks = command.LabelIds.Count > 0 || command.CycleId.HasValue || command.ModuleId.HasValue;
+        var hasLinks = command.LabelIds.Count > 0 || command.CycleIds.Count > 0 || command.ModuleIds.Count > 0;
         await using var transaction = hasLinks ? await unitOfWork.BeginTransactionAsync(cancellationToken) : null;
         var issue = await allocator.CreateAsync(project.Id, sequence =>
         {
@@ -50,16 +50,16 @@ public sealed class CreateIssueHandler(
             workflow.Apply(created, state);
             return created;
         }, cancellationToken);
-        foreach (var label in command.LabelIds)
+        foreach (var label in command.LabelIds.Distinct())
             if (!await sender.Send(new AddIssueLabelCommand(issue.Id, label), cancellationToken))
                 throw new InvalidOperationException("Cannot add the label to the new work item.");
 
-        if (command.CycleId is { } cycle &&
-            !await sender.Send(new AddIssueToCycleCommand(cycle, issue.Id), cancellationToken))
-            throw new KeyNotFoundException("The selected cycle no longer exists.");
-        if (command.ModuleId is { } module &&
-            !await sender.Send(new AddIssueToModuleCommand(module, issue.Id), cancellationToken))
-            throw new KeyNotFoundException("The selected module no longer exists.");
+        foreach (var cycle in command.CycleIds.Distinct())
+            if (!await sender.Send(new AddIssueToCycleCommand(cycle, issue.Id), cancellationToken))
+                throw new KeyNotFoundException("The selected cycle no longer exists.");
+        foreach (var module in command.ModuleIds.Distinct())
+            if (!await sender.Send(new AddIssueToModuleCommand(module, issue.Id), cancellationToken))
+                throw new KeyNotFoundException("The selected module no longer exists.");
 
         if (transaction is not null)
             await transaction.CommitAsync(cancellationToken);

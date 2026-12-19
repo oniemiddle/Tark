@@ -8,7 +8,7 @@ namespace Tark.Application.UseCases.Issues;
 public sealed record WorkItemSummary(
     Guid Id, Guid ProjectId, int SequenceId, string Name,
     Guid? StateId, Guid? ParentId, IssuePriority Priority, DateOnly? TargetDate,
-    bool IsCompleted, bool IsDraft, DateTimeOffset LastChanged);
+    bool IsCompleted, bool IsDraft, DateTimeOffset LastChanged, bool IsArchived = false);
 
 public sealed record WorkflowState(
     Guid Id, Guid ProjectId, string Name, string Color, StateGroup Group, double Sequence);

@@ -13,9 +13,10 @@ public sealed record UpdateIssueCommand(
     Guid IssueId,
     IssueUpdateDto Issue) : IRequest<bool>
 {
+    public IssueDetailChanges? Details { get; init; }
     public IReadOnlyList<Guid> LabelIds { get; init; } = [];
-    public Guid? CycleId { get; init; }
-    public Guid? ModuleId { get; init; }
+    public IReadOnlyList<Guid> CycleIds { get; init; } = [];
+    public IReadOnlyList<Guid> ModuleIds { get; init; } = [];
 }
 
 public sealed class UpdateIssueHandler(
@@ -49,16 +50,13 @@ public sealed class UpdateIssueHandler(
         var currentCycles = await cycleRepository.ListByIssueAsync(issue.Id, cancellationToken);
         var currentModules = await moduleRepository.ListByIssueAsync(issue.Id, cancellationToken);
 
-        var desiredLabels = command.LabelIds.Distinct().ToHashSet();
-        var labelsToAdd = desiredLabels.Where(id => currentLabels.All(l => l.Id != id)).ToArray();
-        var labelsToRemove = currentLabels.Select(l => l.Id).Where(id => !desiredLabels.Contains(id)).ToArray();
-        var cyclesToAdd = command.CycleId is { } cycleId && currentCycles.All(c => c.Id != cycleId)
-            ? new[] { cycleId } : Array.Empty<Guid>();
-        var cyclesToRemove = currentCycles.Select(c => c.Id).Where(id => id != command.CycleId).ToArray();
-        var modulesToAdd = command.ModuleId is { } moduleId && currentModules.All(m => m.Id != moduleId)
-            ? new[] { moduleId } : Array.Empty<Guid>();
-        var modulesToRemove = currentModules.Select(m => m.Id).Where(id => id != command.ModuleId).ToArray();
-        var linksChanged = labelsToAdd.Length + labelsToRemove.Length
+        var labelsToAdd = command.LabelIds.Except(currentLabels.Select(x => x.Id)).ToArray();
+        var labelsToRemove = currentLabels.Select(x => x.Id).Except(command.LabelIds).ToArray();
+        var cyclesToAdd = command.CycleIds.Except(currentCycles.Select(x => x.Id)).ToArray();
+        var cyclesToRemove = currentCycles.Select(x => x.Id).Except(command.CycleIds).ToArray();
+        var modulesToAdd = command.ModuleIds.Except(currentModules.Select(x => x.Id)).ToArray();
+        var modulesToRemove = currentModules.Select(x => x.Id).Except(command.ModuleIds).ToArray();
+        var linksChanged = command.Details is not null || labelsToAdd.Length + labelsToRemove.Length
             + cyclesToAdd.Length + cyclesToRemove.Length
             + modulesToAdd.Length + modulesToRemove.Length > 0;
 
@@ -102,6 +100,9 @@ public sealed class UpdateIssueHandler(
         foreach (var id in modulesToAdd)
             if (!await sender.Send(new AddIssueToModuleCommand(id, issue.Id), cancellationToken))
                 throw new KeyNotFoundException("The selected module no longer exists.");
+
+        if (command.Details is { } details)
+            await details.ApplyAsync(issue.Id, repository, sender, cancellationToken);
 
         if (transaction is not null)
             await transaction.CommitAsync(cancellationToken);
