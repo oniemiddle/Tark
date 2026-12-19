@@ -7,160 +7,290 @@
              x:Class="Tark.Views.WorkSurface"
              x:DataType="vm:WorkspaceBoard">
   <UserControl.Resources>
-    <ControlTheme x:Key="WorkButton" TargetType="Button">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Cursor" Value="Hand" />
+    <ControlTheme x:Key="WorkButton"
+                  TargetType="Button">
+      <Setter Property="Background"
+              Value="Transparent" />
+      <Setter Property="Foreground"
+              Value="{arc:ArcDesignTokenResource Foreground}" />
+      <Setter Property="HorizontalAlignment"
+              Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment"
+              Value="Stretch" />
+      <Setter Property="Padding"
+              Value="0" />
+      <Setter Property="Cursor"
+              Value="Hand" />
       <Setter Property="Template">
         <ControlTemplate>
-          <Border Name="Row" Background="{TemplateBinding Background}"
-                  CornerRadius="7" Padding="{TemplateBinding Padding}">
-            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
-                              HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" />
+          <Border Name="Row"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="7"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Content}"
+                              HorizontalContentAlignment="Stretch"
+                              VerticalContentAlignment="Center" />
           </Border>
         </ControlTemplate>
       </Setter>
       <Style Selector="^:pointerover /template/ Border#Row">
-        <Setter Property="Background" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+        <Setter Property="Background"
+                Value="{arc:ArcDesignTokenResource BorderSubtle}" />
       </Style>
       <Style Selector="^:focus-visible /template/ Border#Row">
-        <Setter Property="BoxShadow" Value="inset 0 0 0 1 #888888" />
+        <Setter Property="BoxShadow"
+                Value="inset 0 0 0 1 #888888" />
       </Style>
     </ControlTheme>
   </UserControl.Resources>
   <UserControl.Styles>
     <Style Selector="TextBlock.muted">
-      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Foreground"
+              Value="{arc:ArcDesignTokenResource TextSecondary}" />
+      <Setter Property="FontSize"
+              Value="13" />
     </Style>
     <Style Selector="TextBlock.label">
-      <Setter Property="FontWeight" Value="Medium" />
-      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="FontWeight"
+              Value="Medium" />
+      <Setter Property="TextTrimming"
+              Value="CharacterEllipsis" />
     </Style>
     <Style Selector="Border.rule">
-      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
-      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="BorderBrush"
+              Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+      <Setter Property="BorderThickness"
+              Value="0,0,0,1" />
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="26,20,26,14">
-    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,0,0,16">
-      <StackPanel VerticalAlignment="Center" Spacing="4">
-        <TextBlock Text="{Binding Title^}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-        <TextBlock Text="{Binding Today}" Classes="muted" IsVisible="{Binding IsHome}" />
-        <TextBlock Text="{Binding Description}" Classes="muted" IsVisible="{Binding HasDescription}"
-                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+  <Grid RowDefinitions="Auto,Auto,Auto,*"
+        Margin="26,20,26,14">
+    <Grid ColumnDefinitions="*,Auto,Auto"
+          ColumnSpacing="12"
+          Margin="0,0,0,16">
+      <StackPanel VerticalAlignment="Center"
+                  Spacing="4">
+        <TextBlock Text="{Binding Title^}"
+                   FontSize="22"
+                   FontWeight="SemiBold"
+                   TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="{Binding Today}"
+                   Classes="muted"
+                   IsVisible="{Binding IsHome}" />
+        <TextBlock Text="{Binding Description}"
+                   Classes="muted"
+                   IsVisible="{Binding HasDescription}"
+                   TextWrapping="Wrap"
+                   MaxLines="2"
+                   TextTrimming="CharacterEllipsis" />
       </StackPanel>
-      <arc:SegmentedControl Grid.Column="1" IsVisible="{Binding ShowWork}" VerticalAlignment="Center"
+      <arc:SegmentedControl Grid.Column="1"
+                            IsVisible="{Binding ShowWork}"
+                            VerticalAlignment="Center"
                             SelectedValue="{Binding Layout, Mode=TwoWay}">
-        <arc:SegmentedOption Value="list" Label="{Binding Strings.Work_List^}" />
-        <arc:SegmentedOption Value="board" Label="{Binding Strings.Work_Board^}" />
+        <arc:SegmentedOption Value="list"
+                             Label="{Binding Strings.Work_List^}" />
+        <arc:SegmentedOption Value="board"
+                             Label="{Binding Strings.Work_Board^}" />
       </arc:SegmentedControl>
-      <arc:Button Grid.Column="2" Command="{Binding CreateCommand}" IsVisible="{Binding CanCreate}"
+      <arc:Button Grid.Column="2"
+                  Command="{Binding CreateCommand}"
+                  IsVisible="{Binding CanCreate}"
                   VerticalAlignment="Center">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <lucide:LucideIcon Kind="Plus" Size="16" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding CreateLabel^}" VerticalAlignment="Center" />
+        <StackPanel Orientation="Horizontal"
+                    Spacing="6">
+          <lucide:LucideIcon Kind="Plus"
+                             Size="16"
+                             VerticalAlignment="Center" />
+          <TextBlock Text="{Binding CreateLabel^}"
+                     VerticalAlignment="Center" />
         </StackPanel>
       </arc:Button>
     </Grid>
 
-    <StackPanel Grid.Row="1" Spacing="8" Margin="0,0,0,12" IsVisible="{Binding ShowStats}">
-      <Border Classes="rule" Padding="0,0,0,12">
-        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
-              <Button Grid.Column="0" Theme="{StaticResource WorkButton}" Padding="12,10"
-                      Command="{Binding ViewWorkCommand}" CommandParameter="open">
-                <StackPanel Spacing="6">
-                  <StackPanel Orientation="Horizontal" Spacing="7">
-                    <lucide:LucideIcon Kind="CircleDashed" Size="15" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Strings.Work_Open^}" Classes="muted" />
-                  </StackPanel>
-                  <TextBlock Text="{Binding Open}" FontWeight="SemiBold" FontSize="22" />
-                </StackPanel>
-              </Button>
-              <Button Grid.Column="1" Theme="{StaticResource WorkButton}" Padding="12,10"
-                      Command="{Binding ViewWorkCommand}" CommandParameter="done">
-                <StackPanel Spacing="6">
-                  <StackPanel Orientation="Horizontal" Spacing="7">
-                    <lucide:LucideIcon Kind="CircleCheck" Size="15" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Strings.Work_Done^}" Classes="muted" />
-                  </StackPanel>
-                  <TextBlock Text="{Binding Completed}" FontWeight="SemiBold" FontSize="22" />
-                </StackPanel>
-              </Button>
-              <Button Grid.Column="2" Theme="{StaticResource WorkButton}" Padding="12,10"
-                      Command="{Binding ViewWorkCommand}" CommandParameter="overdue">
-                <StackPanel Spacing="6">
-                  <StackPanel Orientation="Horizontal" Spacing="7">
-                    <lucide:LucideIcon Kind="Clock" Size="15" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Strings.Work_Overdue^}" Classes="muted" />
-                  </StackPanel>
-                  <TextBlock Text="{Binding Overdue}" FontWeight="SemiBold" FontSize="22" />
-                </StackPanel>
-              </Button>
+    <StackPanel Grid.Row="1"
+                Spacing="8"
+                Margin="0,0,0,12"
+                IsVisible="{Binding ShowStats}">
+      <Border Classes="rule"
+              Padding="0,0,0,12">
+        <Grid ColumnDefinitions="*,*,*"
+              ColumnSpacing="10">
+          <Button Grid.Column="0"
+                  Theme="{StaticResource WorkButton}"
+                  Padding="12,10"
+                  Command="{Binding ViewWorkCommand}"
+                  CommandParameter="open">
+            <StackPanel Spacing="6">
+              <StackPanel Orientation="Horizontal"
+                          Spacing="7">
+                <lucide:LucideIcon Kind="CircleDashed"
+                                   Size="15"
+                                   VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Strings.Work_Open^}"
+                           Classes="muted" />
+              </StackPanel>
+              <TextBlock Text="{Binding Open}"
+                         FontWeight="SemiBold"
+                         FontSize="22" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="1"
+                  Theme="{StaticResource WorkButton}"
+                  Padding="12,10"
+                  Command="{Binding ViewWorkCommand}"
+                  CommandParameter="done">
+            <StackPanel Spacing="6">
+              <StackPanel Orientation="Horizontal"
+                          Spacing="7">
+                <lucide:LucideIcon Kind="CircleCheck"
+                                   Size="15"
+                                   VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Strings.Work_Done^}"
+                           Classes="muted" />
+              </StackPanel>
+              <TextBlock Text="{Binding Completed}"
+                         FontWeight="SemiBold"
+                         FontSize="22" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="2"
+                  Theme="{StaticResource WorkButton}"
+                  Padding="12,10"
+                  Command="{Binding ViewWorkCommand}"
+                  CommandParameter="overdue">
+            <StackPanel Spacing="6">
+              <StackPanel Orientation="Horizontal"
+                          Spacing="7">
+                <lucide:LucideIcon Kind="Clock"
+                                   Size="15"
+                                   VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Strings.Work_Overdue^}"
+                           Classes="muted" />
+              </StackPanel>
+              <TextBlock Text="{Binding Overdue}"
+                         FontWeight="SemiBold"
+                         FontSize="22" />
+            </StackPanel>
+          </Button>
         </Grid>
       </Border>
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-        <TextBlock Text="{Binding Strings.Work_Recent^}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" />
-        <arc:Button Grid.Column="1" Variant="Ghost" Size="Small" Command="{Binding ViewProjectsCommand}"
-                    Content="{Binding Strings.MainView_Projects^}" IsVisible="{Binding IsHome}" />
-        <arc:Button Grid.Column="2" Variant="Ghost" Size="Small" Command="{Binding ViewWorkCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="{Binding Strings.Work_ViewAll^}" VerticalAlignment="Center" />
-            <lucide:LucideIcon Kind="ArrowRight" Size="14" VerticalAlignment="Center" />
+      <Grid ColumnDefinitions="*,Auto,Auto"
+            ColumnSpacing="6">
+        <TextBlock Text="{Binding Strings.Work_Recent^}"
+                   FontWeight="SemiBold"
+                   FontSize="16"
+                   VerticalAlignment="Center" />
+        <arc:Button Grid.Column="1"
+                    Variant="Ghost"
+                    Size="Small"
+                    Command="{Binding ViewProjectsCommand}"
+                    Content="{Binding Strings.MainView_Projects^}"
+                    IsVisible="{Binding IsHome}" />
+        <arc:Button Grid.Column="2"
+                    Variant="Ghost"
+                    Size="Small"
+                    Command="{Binding ViewWorkCommand}">
+          <StackPanel Orientation="Horizontal"
+                      Spacing="4">
+            <TextBlock Text="{Binding Strings.Work_ViewAll^}"
+                       VerticalAlignment="Center" />
+            <lucide:LucideIcon Kind="ArrowRight"
+                               Size="14"
+                               VerticalAlignment="Center" />
           </StackPanel>
         </arc:Button>
       </Grid>
     </StackPanel>
 
-    <Border Grid.Row="1" Classes="rule" IsVisible="{Binding ShowFilters}" Padding="0,0,0,12">
+    <Border Grid.Row="1"
+            Classes="rule"
+            IsVisible="{Binding ShowFilters}"
+            Padding="0,0,0,12">
       <Grid ColumnDefinitions="Auto,*">
         <arc:SegmentedControl SelectedValue="{Binding Filter, Mode=TwoWay}">
-          <arc:SegmentedOption Value="all" Label="{Binding Strings.Work_All^}" />
-          <arc:SegmentedOption Value="open" Label="{Binding Strings.Work_Open^}" />
-          <arc:SegmentedOption Value="done" Label="{Binding Strings.Work_Done^}" />
-          <arc:SegmentedOption Value="overdue" Label="{Binding Strings.Work_Overdue^}" />
+          <arc:SegmentedOption Value="all"
+                               Label="{Binding Strings.Work_All^}" />
+          <arc:SegmentedOption Value="open"
+                               Label="{Binding Strings.Work_Open^}" />
+          <arc:SegmentedOption Value="done"
+                               Label="{Binding Strings.Work_Done^}" />
+          <arc:SegmentedOption Value="overdue"
+                               Label="{Binding Strings.Work_Overdue^}" />
         </arc:SegmentedControl>
-        <TextBlock Grid.Column="1" Text="{Binding Items.Count}" Classes="muted"
-                   VerticalAlignment="Center" HorizontalAlignment="Right" Margin="10,0" />
+        <TextBlock Grid.Column="1"
+                   Text="{Binding Items.Count}"
+                   Classes="muted"
+                   VerticalAlignment="Center"
+                   HorizontalAlignment="Right"
+                   Margin="10,0" />
       </Grid>
     </Border>
 
-    <TextBlock Grid.Row="2" Text="{Binding Strings.Work_LoadFailed^}" IsVisible="{Binding LoadFailed}" />
-    <views:ProjectGrid Grid.Row="3" IsVisible="{Binding ShowProjects}" />
-    <views:WorkItems Grid.Row="3" IsVisible="{Binding ShowItems}" />
-    <ScrollViewer Grid.Row="3" IsVisible="{Binding ShowPlanning}">
+    <TextBlock Grid.Row="2"
+               Text="{Binding Strings.Work_LoadFailed^}"
+               IsVisible="{Binding LoadFailed}" />
+    <views:ProjectGrid Grid.Row="3"
+                       IsVisible="{Binding ShowProjects}" />
+    <views:WorkItems Grid.Row="3"
+                     IsVisible="{Binding ShowItems}" />
+    <ScrollViewer Grid.Row="3"
+                  IsVisible="{Binding ShowPlanning}">
       <ItemsControl ItemsSource="{Binding VisiblePlans}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:PlanningRow">
-            <Border Classes="rule" Padding="6,14">
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                <lucide:LucideIcon Kind="CalendarDays" Size="17" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Spacing="4">
-                  <TextBlock Classes="label" Text="{Binding Name}" />
-                  <TextBlock Classes="muted" Text="{Binding Description}" TextTrimming="CharacterEllipsis"
+            <Border Classes="rule"
+                    Padding="6,14">
+              <Grid ColumnDefinitions="Auto,*,Auto"
+                    ColumnSpacing="12">
+                <lucide:LucideIcon Kind="CalendarDays"
+                                   Size="17"
+                                   VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1"
+                            Spacing="4">
+                  <TextBlock Classes="label"
+                             Text="{Binding Name}" />
+                  <TextBlock Classes="muted"
+                             Text="{Binding Description}"
+                             TextTrimming="CharacterEllipsis"
                              IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
-                <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Dates}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2"
+                           Classes="muted"
+                           Text="{Binding Dates}"
+                           VerticalAlignment="Center" />
               </Grid>
             </Border>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>
-    <StackPanel Grid.Row="3" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center"
-                VerticalAlignment="Center" Spacing="10" Margin="0,0,0,60">
-      <lucide:LucideIcon Kind="Layers" Size="34" HorizontalAlignment="Center"
+    <StackPanel Grid.Row="3"
+                IsVisible="{Binding IsEmpty}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="10"
+                Margin="0,0,0,60">
+      <lucide:LucideIcon Kind="Layers"
+                         Size="34"
+                         HorizontalAlignment="Center"
                          Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
-      <TextBlock Text="{Binding EmptyLabel^}" FontSize="16" HorizontalAlignment="Center" />
-      <arc:Button Variant="Secondary" Size="Small" HorizontalAlignment="Center"
-                  Content="{Binding Strings.Work_Clear^}" Command="{Binding ClearFiltersCommand}"
+      <TextBlock Text="{Binding EmptyLabel^}"
+                 FontSize="16"
+                 HorizontalAlignment="Center" />
+      <arc:Button Variant="Secondary"
+                  Size="Small"
+                  HorizontalAlignment="Center"
+                  Content="{Binding Strings.Work_Clear^}"
+                  Command="{Binding ClearFiltersCommand}"
                   IsVisible="{Binding Filtered}" />
-      <arc:Button Variant="Secondary" Size="Small" HorizontalAlignment="Center"
-                  Content="{Binding Strings.MainView_Retry^}" Command="{Binding LoadPlanningCommand}"
+      <arc:Button Variant="Secondary"
+                  Size="Small"
+                  HorizontalAlignment="Center"
+                  Content="{Binding Strings.MainView_Retry^}"
+                  Command="{Binding LoadPlanningCommand}"
                   IsVisible="{Binding PlanningFailed}" />
     </StackPanel>
   </Grid>

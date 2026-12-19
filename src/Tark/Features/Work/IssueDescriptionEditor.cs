@@ -36,10 +36,9 @@ public sealed class IssueDescriptionEditor : Decorator
         var editor = new RichTextEditor
         {
             Profile = RichTextEditorProfile.Arc,
-            Html = document.InitialHtml ?? string.Empty,
-            IsReadOnly = document.IsReadOnly
+            Html = document.InitialHtml ?? string.Empty
         };
-        editor.Bind(RichTextEditor.PlaceholderProperty, ViewModelBase.Strings.Work_Describe!);
+        _ = editor.Bind(RichTextEditor.PlaceholderProperty, ViewModelBase.Strings.Work_Describe!);
         editor.ContentChanged += (_, args) => document.Changes = args.Value;
         Child = editor;
     }

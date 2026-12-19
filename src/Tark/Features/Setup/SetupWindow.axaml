@@ -22,8 +22,10 @@
     <arc:MultiStepFormStep Id="workspace"
                            Title="{Binding Strings.Setup_Title^}">
       <StackPanel Spacing="8">
-        <arc:Form ErrorTrigger="Change" ErrorSource="{Binding}">
-          <arc:FormItem Label="{Binding Strings.Setup_Name^}" IsRequired="True">
+        <arc:Form ErrorTrigger="Change"
+                  ErrorSource="{Binding}">
+          <arc:FormItem Label="{Binding Strings.Setup_Name^}"
+                        IsRequired="True">
             <arc:Input Text="{Binding FirstWorkspace, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                        IsEnabled="{Binding !#StepForm.IsBusy}" />
           </arc:FormItem>

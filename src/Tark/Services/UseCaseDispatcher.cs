@@ -1,5 +1,7 @@
 using Mediator;
+
 using Microsoft.Extensions.DependencyInjection;
+
 using Tark.Application.Interfaces;
 
 namespace Tark.Services;

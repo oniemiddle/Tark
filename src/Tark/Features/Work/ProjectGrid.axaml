@@ -7,7 +7,9 @@
              x:Class="Tark.Views.ProjectGrid"
              x:DataType="vm:WorkspaceBoard">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <ItemsControl ItemsSource="{Binding ProjectRows}" Margin="-6,0" VerticalAlignment="Top">
+    <ItemsControl ItemsSource="{Binding ProjectRows}"
+                  Margin="-6,0"
+                  VerticalAlignment="Top">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>
           <UniformGrid Columns="{Binding $parent[ItemsControl].Bounds.Width, Converter={x:Static views:ProjectGrid.ColumnCount}}" />
@@ -15,29 +17,56 @@
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:ProjectRow">
-          <Button Theme="{DynamicResource WorkButton}" Margin="4" Padding="2"
+          <Button Theme="{DynamicResource WorkButton}"
+                  Margin="4"
+                  Padding="2"
                   Command="{Binding $parent[views:ProjectGrid].((vm:WorkspaceBoard)DataContext).OpenProjectCommand}"
-                  CommandParameter="{Binding}" AutomationProperties.Name="{Binding Project.Name}">
-            <Border CornerRadius="8" BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
-                    Background="{arc:ArcDesignTokenResource Surface}" ClipToBounds="True">
+                  CommandParameter="{Binding}"
+                  AutomationProperties.Name="{Binding Project.Name}">
+            <Border CornerRadius="8"
+                    BorderThickness="1"
+                    BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                    Background="{arc:ArcDesignTokenResource Surface}"
+                    ClipToBounds="True">
               <Grid RowDefinitions="84,Auto,Auto">
                 <Border Background="{Binding Cover}" />
-                <Border Background="{arc:ArcDesignTokenResource Surface}" CornerRadius="7"
-                        HorizontalAlignment="Left" VerticalAlignment="Top"
-                        Width="36" Height="36" Margin="14,14,0,0">
-                  <TextBlock Text="{Binding Icon}" FontSize="21" FontWeight="Medium"
-                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Background="{arc:ArcDesignTokenResource Surface}"
+                        CornerRadius="7"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Width="36"
+                        Height="36"
+                        Margin="14,14,0,0">
+                  <TextBlock Text="{Binding Icon}"
+                             FontSize="21"
+                             FontWeight="Medium"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center" />
                 </Border>
-                <StackPanel Grid.Row="1" Margin="16,14,16,16" Spacing="4">
-                  <TextBlock Classes="label" Text="{Binding Project.Name}" FontSize="16" ToolTip.Tip="{Binding Project.Name}" />
-                  <TextBlock Classes="muted" Text="{Binding Project.Identifier}" />
+                <StackPanel Grid.Row="1"
+                            Margin="16,14,16,16"
+                            Spacing="4">
+                  <TextBlock Classes="label"
+                             Text="{Binding Project.Name}"
+                             FontSize="16"
+                             arc:Tooltip.Tip="{Binding Project.Name}" />
+                  <TextBlock Classes="muted"
+                             Text="{Binding Project.Identifier}" />
                 </StackPanel>
-                <Grid Grid.Row="2" Margin="16,0,16,16" RowDefinitions="Auto,Auto" RowSpacing="6">
+                <Grid Grid.Row="2"
+                      Margin="16,0,16,16"
+                      RowDefinitions="Auto,Auto"
+                      RowSpacing="6">
                   <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="muted" Text="{Binding Source={x:Static vm:ViewModelBase.Strings}, Path=Work_Done^}" />
-                    <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Progress}" />
+                    <TextBlock Classes="muted"
+                               Text="{Binding Source={x:Static vm:ViewModelBase.Strings}, Path=Work_Done^}" />
+                    <TextBlock Grid.Column="1"
+                               Classes="muted"
+                               Text="{Binding Progress}" />
                   </Grid>
-                  <arc:Progress Grid.Row="1" Value="{Binding Percentage}" Height="5" />
+                  <arc:Progress Grid.Row="1"
+                                Value="{Binding Percentage}"
+                                Height="5" />
                 </Grid>
               </Grid>
             </Border>

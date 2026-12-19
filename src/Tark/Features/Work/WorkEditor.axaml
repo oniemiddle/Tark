@@ -2,50 +2,48 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
              xmlns:vm="using:Tark.ViewModels"
-             xmlns:views="using:Tark.Views"
              x:Class="Tark.Views.WorkEditor"
-             x:DataType="vm:WorkspaceBoard"
-             xmlns:q="using:Tark.Application.UseCases.Issues"
-             xmlns:enums="using:Tark.Domain.Enums">
-  <arc:Dialog IsOpen="{Binding StandardEditorOpen, Mode=TwoWay}" Title="{Binding EditorTitle^}"
-              CloseOnOutsidePress="False" CloseOnEscape="{Binding !SaveCommand.IsRunning}"
-              ShowCloseButton="{Binding !SaveCommand.IsRunning}" Size="Large">
-    <StackPanel Spacing="14" IsEnabled="{Binding !SaveCommand.IsRunning}">
-      <arc:Input Label="{Binding Strings.Work_Name^}" Text="{Binding Name, Mode=TwoWay}" />
-      <arc:Input Label="{Binding Strings.Work_Code^}" Text="{Binding Identifier, Mode=TwoWay}"
+             x:DataType="vm:WorkspaceBoard">
+  <arc:Dialog IsOpen="{Binding StandardEditorOpen, Mode=TwoWay}"
+              Title="{Binding EditorTitle^}"
+              CloseOnOutsidePress="False"
+              CloseOnEscape="{Binding !SaveCommand.IsRunning}"
+              ShowCloseButton="{Binding !SaveCommand.IsRunning}"
+              Size="Large">
+    <StackPanel Spacing="14"
+                IsEnabled="{Binding !SaveCommand.IsRunning}">
+      <arc:Input Label="{Binding Strings.Work_Name^}"
+                 Text="{Binding Name, Mode=TwoWay}" />
+      <arc:Input Label="{Binding Strings.Work_Code^}"
+                 Text="{Binding Identifier, Mode=TwoWay}"
                  IsVisible="{Binding EditingProject}" />
-      <arc:Input Label="{Binding Strings.Work_Description^}" Text="{Binding Notes, Mode=TwoWay}"
-                 IsVisible="{Binding !EditingIssue}" />
-      <Border IsVisible="{Binding EditingIssue}" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
-              BorderThickness="1" CornerRadius="8" Padding="8">
-        <views:IssueDescriptionEditor Height="120" Document="{Binding ExistingDescription}" />
-      </Border>
-      <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding EditingIssue}">
-        <arc:Select Label="{Binding Strings.Work_State^}" ItemsSource="{Binding AvailableStates}"
-                    SelectedValue="{Binding SelectedState, Mode=TwoWay}"
-                    DisplayMemberBinding="{Binding Name, DataType=q:WorkflowState}" />
-        <arc:Select Grid.Column="1" Label="{Binding Strings.Work_Priority^}" SelectedValue="{Binding Priority, Mode=TwoWay}">
-          <arc:SelectItem Content="{Binding Strings.Work_None^}" Value="{x:Static enums:IssuePriority.None}" />
-          <arc:SelectItem Content="{Binding Strings.Work_Low^}" Value="{x:Static enums:IssuePriority.Low}" />
-          <arc:SelectItem Content="{Binding Strings.Work_Medium^}" Value="{x:Static enums:IssuePriority.Medium}" />
-          <arc:SelectItem Content="{Binding Strings.Work_High^}" Value="{x:Static enums:IssuePriority.High}" />
-          <arc:SelectItem Content="{Binding Strings.Work_Urgent^}" Value="{x:Static enums:IssuePriority.Urgent}" />
-        </arc:Select>
+      <arc:Input Label="{Binding Strings.Work_Description^}"
+                 Text="{Binding Notes, Mode=TwoWay}" />
+      <Grid ColumnDefinitions="*,*"
+            ColumnSpacing="12"
+            IsVisible="{Binding !EditingProject}">
+        <arc:Input Label="{Binding Strings.Work_Start^}"
+                   Placeholder="YYYY-MM-DD"
+                   Text="{Binding Start, Mode=TwoWay}" />
+        <arc:Input Grid.Column="1"
+                   Label="{Binding Strings.Work_Due^}"
+                   Placeholder="YYYY-MM-DD"
+                   Text="{Binding Due, Mode=TwoWay}" />
       </Grid>
-      <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding !EditingProject}">
-        <arc:Input Label="{Binding Strings.Work_Start^}" Placeholder="YYYY-MM-DD" Text="{Binding Start, Mode=TwoWay}" />
-        <arc:Input Grid.Column="1" Label="{Binding Strings.Work_Due^}" Placeholder="YYYY-MM-DD" Text="{Binding Due, Mode=TwoWay}" />
-      </Grid>
-      <TextBlock Text="{Binding ValidationMessage^}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 TextWrapping="Wrap" Foreground="IndianRed" />
+      <TextBlock Text="{Binding ValidationMessage^}"
+                 IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 TextWrapping="Wrap"
+                 Foreground="IndianRed" />
     </StackPanel>
     <arc:Dialog.Actions>
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <arc:Button Variant="Secondary" Content="{Binding Strings.Work_Cancel^}"
-                    IsEnabled="{Binding !SaveCommand.IsRunning}" arc:Dialog.Result="{x:False}" />
-        <arc:Button Content="{Binding Strings.Work_Save^}" Command="{Binding SaveCommand}" />
-        <arc:Button Variant="Secondary" Content="{Binding Strings.Work_Publish^}"
-                    IsVisible="{Binding EditingDraft}" Command="{Binding SaveCommand}" CommandParameter="{x:True}" />
+      <StackPanel Orientation="Horizontal"
+                  Spacing="8">
+        <arc:Button Variant="Secondary"
+                    Content="{Binding Strings.Work_Cancel^}"
+                    IsEnabled="{Binding !SaveCommand.IsRunning}"
+                    arc:Dialog.Result="{x:False}" />
+        <arc:Button Content="{Binding Strings.Work_Save^}"
+                    Command="{Binding SaveCommand}" />
       </StackPanel>
     </arc:Dialog.Actions>
   </arc:Dialog>

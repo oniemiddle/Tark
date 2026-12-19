@@ -47,7 +47,7 @@ public sealed class IssueQueries(AppDbContext db) : IIssueQueries
         var items = await db.Issues
             .Where(i => projects.Contains(i.ProjectId) && i.ArchivedAt == null)
             .Select(i => new WorkItemSummary(i.Id, i.ProjectId, i.SequenceId, i.Name,
-                i.StateId, i.Priority, i.TargetDate, i.CompletedAt != null, i.IsDraft,
+                i.StateId, i.ParentId, i.Priority, i.TargetDate, i.CompletedAt != null, i.IsDraft,
                 i.UpdatedAt ?? i.CreatedAt))
             .ToListAsync(token);
         var states = await db.States

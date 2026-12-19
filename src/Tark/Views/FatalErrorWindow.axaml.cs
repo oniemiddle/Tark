@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Avalonia.Interactivity;
 
 using Tark.Localization;
+
 using static Tark.Localization.LocalizedText;
 
 using TKCode.Arc;

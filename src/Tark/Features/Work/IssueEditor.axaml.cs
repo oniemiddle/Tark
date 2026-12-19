@@ -2,18 +2,20 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 
+using Tark.Navigation;
 using Tark.ViewModels;
+
 using TKCode.Arc;
 
 namespace Tark.Views;
 
-public partial class IssueComposer : UserControl
+public partial class IssueEditor : UserControl, IViewFor<WorkspaceBoard>
 {
-    public IssueComposer() => InitializeComponent();
+    public IssueEditor() => InitializeComponent();
 
     private void OnOpened(object? sender, EventArgs args)
     {
-        SetExpanded(false);
+        SetExpanded(DataContext is WorkspaceBoard { EditingExistingIssue: true });
         Dispatcher.UIThread.Post(() => TitleBox.Focus(), DispatcherPriority.Input);
     }
 
@@ -32,19 +34,10 @@ public partial class IssueComposer : UserControl
     private void SetExpanded(bool expanded)
     {
         Root.Classes.Set("expanded", expanded);
-        if (Composer.Surface is { } surface)
+        if (EditorDialog.Surface is { } surface)
         {
             surface.MaxWidth = 1000;
             surface.Width = expanded ? 1000 : 800;
         }
     }
-
-    private void ClearParent(object? sender, RoutedEventArgs args) =>
-        ((WorkspaceBoard)DataContext!).ParentItem = null;
-
-    private void ClearCycle(object? sender, RoutedEventArgs args) =>
-        ((WorkspaceBoard)DataContext!).SelectedCycle = null;
-
-    private void ClearModule(object? sender, RoutedEventArgs args) =>
-        ((WorkspaceBoard)DataContext!).SelectedModule = null;
 }

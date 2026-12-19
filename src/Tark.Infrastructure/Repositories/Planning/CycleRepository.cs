@@ -20,6 +20,18 @@ public sealed class CycleRepository(AppDbContext context)
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Cycle>> ListByIssueAsync(
+        Guid issueId,
+        CancellationToken cancellationToken = default)
+    {
+        return await Context.CycleIssues
+            .Where(link => link.IssueId == issueId)
+            .Join(Set, link => link.CycleId, cycle => cycle.Id, (_, cycle) => cycle)
+            .OrderBy(cycle => cycle.SortOrder)
+            .ThenBy(cycle => cycle.Name)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> AddIssueAsync(
         Guid cycleId,
         Guid issueId,

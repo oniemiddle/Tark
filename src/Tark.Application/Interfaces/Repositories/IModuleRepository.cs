@@ -8,6 +8,10 @@ public interface IModuleRepository : IRepository<Module>
         Guid projectId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<Module>> ListByIssueAsync(
+        Guid issueId,
+        CancellationToken cancellationToken = default);
+
     Task<bool> AddIssueAsync(
         Guid moduleId,
         Guid issueId,

@@ -8,11 +8,14 @@ namespace Tark.ViewModels;
 
 public sealed class IssueDescription(IssueDto? original)
 {
-    // Keep the original payload intact when only metadata changed.
-    public bool IsReadOnly => original?.DescriptionJson is not null;
     public string? InitialHtml => original?.DescriptionHtml
         ?? WebUtility.HtmlEncode(original?.DescriptionStripped)?.ReplaceLineEndings("<br>");
     public RichTextValue? Changes { get; set; }
+
+    // Keep the original payload intact when only metadata changed. Once the
+    // HTML is edited it becomes the source of truth, so the legacy JSON is
+    // cleared instead of disagreeing with the new content.
+    public string? Json => Changes is null ? original?.DescriptionJson : null;
 
     public string? Html => Changes switch
     {

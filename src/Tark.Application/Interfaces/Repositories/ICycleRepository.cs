@@ -8,6 +8,10 @@ public interface ICycleRepository : IRepository<Cycle>
         Guid projectId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<Cycle>> ListByIssueAsync(
+        Guid issueId,
+        CancellationToken cancellationToken = default);
+
     Task<bool> AddIssueAsync(
         Guid cycleId,
         Guid issueId,

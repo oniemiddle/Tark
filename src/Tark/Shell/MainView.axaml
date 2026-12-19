@@ -26,11 +26,14 @@
                  x:Name="Nav">
       <arc:Sidebar.Styles>
         <Style Selector=":is(TemplatedControl) /template/ TextBlock#PART_Label">
-          <Setter Property="FontWeight" Value="Medium" />
+          <Setter Property="FontWeight"
+                  Value="Medium" />
         </Style>
         <Style Selector=":is(TemplatedControl) /template/ TextBlock#PART_Title">
-          <Setter Property="FontWeight" Value="Medium" />
-          <Setter Property="FontSize" Value="13" />
+          <Setter Property="FontWeight"
+                  Value="Medium" />
+          <Setter Property="FontSize"
+                  Value="13" />
         </Style>
       </arc:Sidebar.Styles>
       <arc:Sidebar.Resources>
@@ -64,43 +67,63 @@
           <arc:Button Variant="Ghost"
                       IsVisible="{Binding LoadFailed}"
                       Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).ReloadProjectsCommand}"
-                      ToolTip.Tip="{Binding Source={x:Static vm:ViewModelBase.Strings}, Path=MainView_Retry^}">
-            <lucide:LucideIcon Kind="RefreshCw" Size="14" />
+                      arc:Tooltip.Tip="{Binding Source={x:Static vm:ViewModelBase.Strings}, Path=MainView_Retry^}">
+            <lucide:LucideIcon Kind="RefreshCw"
+                               Size="14" />
           </arc:Button>
         </DataTemplate>
       </arc:Sidebar.SectionHeaderTrailingTemplate>
     </arc:Sidebar>
     <Grid RowDefinitions="Auto,*">
-      <Border BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="12,7">
+      <Border BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+              BorderThickness="0,0,0,1"
+              Padding="12,7">
         <Grid ColumnDefinitions="Auto,*,Auto">
-          <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,12,0">
-            <arc:Button Variant="Ghost" Click="ToggleSidebar" ToolTip.Tip="{Binding Strings.Work_Toggle^}">
-              <lucide:LucideIcon Kind="PanelLeft" Size="16" />
+          <StackPanel Orientation="Horizontal"
+                      Spacing="2"
+                      Margin="0,0,12,0">
+            <arc:Button Variant="Ghost"
+                        Click="ToggleSidebar"
+                        arc:Tooltip.Tip="{Binding Strings.Work_Toggle^}">
+              <lucide:LucideIcon Kind="PanelLeft"
+                                 Size="16" />
             </arc:Button>
-            <arc:Button Variant="Ghost" Command="{Binding PageHost.GoBackCommand}" ToolTip.Tip="{Binding Strings.Work_Back^}">
-              <lucide:LucideIcon Kind="ChevronLeft" Size="16" />
+            <arc:Button Variant="Ghost"
+                        Command="{Binding PageHost.GoBackCommand}"
+                        arc:Tooltip.Tip="{Binding Strings.Work_Back^}">
+              <lucide:LucideIcon Kind="ChevronLeft"
+                                 Size="16" />
             </arc:Button>
-            <arc:Button Variant="Ghost" Command="{Binding PageHost.GoForwardCommand}" ToolTip.Tip="{Binding Strings.Work_Forward^}">
-              <lucide:LucideIcon Kind="ChevronRight" Size="16" />
+            <arc:Button Variant="Ghost"
+                        Command="{Binding PageHost.GoForwardCommand}"
+                        arc:Tooltip.Tip="{Binding Strings.Work_Forward^}">
+              <lucide:LucideIcon Kind="ChevronRight"
+                                 Size="16" />
             </arc:Button>
           </StackPanel>
-          <arc:Breadcrumb Grid.Column="1" ItemsSource="{Binding PageHost.SidebarTrail}" VerticalAlignment="Center">
-        <arc:Breadcrumb.ItemTemplate>
-          <DataTemplate x:DataType="vm:SidebarItemViewModel">
-            <TextBlock Text="{Binding Header^}" />
-          </DataTemplate>
-        </arc:Breadcrumb.ItemTemplate>
+          <arc:Breadcrumb Grid.Column="1"
+                          ItemsSource="{Binding PageHost.SidebarTrail}"
+                          VerticalAlignment="Center">
+            <arc:Breadcrumb.ItemTemplate>
+              <DataTemplate x:DataType="vm:SidebarItemViewModel">
+                <TextBlock Text="{Binding Header^}" />
+              </DataTemplate>
+            </arc:Breadcrumb.ItemTemplate>
           </arc:Breadcrumb>
-          <arc:Button Grid.Column="2" Variant="Ghost" Command="{Binding ReloadProjectsCommand}"
-                      ToolTip.Tip="{Binding Strings.Work_Refresh^}">
-            <lucide:LucideIcon Kind="RefreshCw" Size="15" />
+          <arc:Button Grid.Column="2"
+                      Variant="Ghost"
+                      Command="{Binding ReloadProjectsCommand}"
+                      arc:Tooltip.Tip="{Binding Strings.Work_Refresh^}">
+            <lucide:LucideIcon Kind="RefreshCw"
+                               Size="15" />
           </arc:Button>
         </Grid>
       </Border>
-      <ContentControl Grid.Row="1" Content="{Binding PageHost.CurrentPage}"
+      <ContentControl Grid.Row="1"
+                      Content="{Binding PageHost.CurrentPage}"
                       RenderTransform="{Binding #Nav.PageShift}" />
       <views:WorkEditor DataContext="{Binding Board}" />
-      <views:IssueComposer DataContext="{Binding Board}" />
+      <views:IssueEditor DataContext="{Binding Board}" />
     </Grid>
   </DockPanel>
 </UserControl>

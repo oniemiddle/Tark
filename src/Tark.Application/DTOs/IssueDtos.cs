@@ -54,6 +54,7 @@ public record IssueUpdateDto(
     IssuePriority Priority,
     DateOnly? StartDate,
     DateOnly? TargetDate,
+    Guid? ParentId,
     Guid? StateId,
     Guid? TypeId,
     Guid? EstimatePointId,
