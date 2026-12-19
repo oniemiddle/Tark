@@ -16,35 +16,30 @@ public sealed partial class WorkspaceBoard
 {
     [ObservableProperty] public partial WorkRow? ActionRow { get; private set; }
     [ObservableProperty] public partial WorkflowState? NextState { get; set; }
-    [ObservableProperty] public partial bool ConfirmingDelete { get; private set; }
+    [ObservableProperty] public partial bool ConfirmingDelete { get; set; }
+    [NotifyPropertyChangedFor(nameof(ActionFailed))]
     [ObservableProperty] public partial IObservable<string?>? ActionError { get; private set; }
+    public bool ActionFailed => ActionError is not null;
     public IReadOnlyList<WorkflowState> ActionStates { get; private set; } = [];
 
     [RelayCommand]
     private void CloseActions()
     {
-        if (ActionRow is not { } row)
-            return;
-        row.Actions = null;
         ActionRow = null;
         ActionError = null;
         ConfirmingDelete = false;
     }
 
     [RelayCommand]
-    private void ToggleActions(WorkRow row)
+    private void SelectActionRow(WorkRow row)
     {
         if (ApplyActionCommand.IsRunning || EditorOpen)
             return;
         EditItemCommand.Cancel();
-        var close = ActionRow == row;
         CloseActions();
-        if (close)
-            return;
         ActionRow = row;
         ActionStates = States.Where(s => s.ProjectId == row.Project.Id).ToArray();
         NextState = row.State;
-        row.Actions = this;
     }
 
     [RelayCommand]
@@ -58,6 +53,7 @@ public sealed partial class WorkspaceBoard
             ConfirmingDelete = true;
             return;
         }
+        ConfirmingDelete = false;
         var item = row.Item;
         if (action == WorkAction.Toggle && !ActionStates.Any(s => item.IsCompleted
             ? s.Group is StateGroup.Unstarted or StateGroup.Backlog : s.Group == StateGroup.Completed))

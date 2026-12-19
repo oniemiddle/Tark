@@ -20,6 +20,24 @@ public sealed partial class WorkspaceBoard
     [ObservableProperty] public partial IssueDetails? Details { get; private set; }
     [ObservableProperty] public partial bool ShowDetails { get; set; }
 
+    partial void OnParentItemChanged(WorkRow? value)
+    {
+        if (Details is not null)
+            Details.ParentId = value?.Item.Id;
+    }
+
+    [RelayCommand]
+    private void OpenSection(string section)
+    {
+        if (Details is not { } details || section == "children" && !details.AllowChildren)
+            return;
+        details.Section = section;
+        ShowDetails = true;
+    }
+
+    [RelayCommand]
+    private void ShowDescription() => ShowDetails = false;
+
     public bool CreatingIssue => EditingIssue && _editing is null;
     public bool EditingExistingIssue => EditingIssue && _editing is not null;
     public bool IssueEditorOpen
@@ -93,6 +111,7 @@ public sealed partial class WorkspaceBoard
             if (issue is null)
             {
                 Options = options;
+                Details = new(project, null, IsDrafts, _rows, [], [], [], []);
                 SelectedType = options.Types.FirstOrDefault();
                 return;
             }
@@ -102,6 +121,7 @@ public sealed partial class WorkspaceBoard
             var modules = await _dispatcher.SendAsync(new GetIssueModulesQuery(issue.Id), token);
             var relations = await _dispatcher.SendAsync(new GetIssueRelationsQuery(issue.Id), token);
             var blockers = await _dispatcher.SendAsync(new GetIssueBlockersQuery(issue.Id), token);
+            var blocking = await _dispatcher.SendAsync(new GetIssueBlockersQuery(issue.Id, BlocksTarget: true), token);
             var links = await _dispatcher.SendAsync(new GetIssueLinksQuery(issue.Id), token);
             if (!IsCurrentLoad(load, token, project.Id, issue.Id))
                 return;
@@ -119,7 +139,7 @@ public sealed partial class WorkspaceBoard
                 SelectedModules.Add(module);
             SelectedEstimate = options.Estimates.FirstOrDefault(e => e.Id == issue.EstimatePointId);
             ParentItem = Parents.FirstOrDefault(p => p.Item.Id == issue.ParentId);
-            Details = new IssueDetails(issue, project.Identifier, _rows, relations, blockers, links);
+            Details = new IssueDetails(project, issue, issue.IsDraft, _rows, relations, blockers, blocking, links);
             // Never turn an incomplete option list into implicit removals.
             if (SelectedLabels.Count != labelIds.Count || SelectedCycles.Count != cycleIds.Count
                 || SelectedModules.Count != moduleIds.Count
@@ -144,6 +164,8 @@ public sealed partial class WorkspaceBoard
 
     private void PrepareNextItem()
     {
+        ShowDetails = false;
+        Details = new(SelectedProject!, null, IsDrafts, _rows, [], [], [], []);
         Name = "";
         DescriptionDocument = new(null);
         Start = "";

@@ -34,6 +34,10 @@ public interface IIssueRepository : IRepository<Issue>
         IReadOnlyCollection<Guid> issueIds,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<IssueBlocker>> ListBlockedIssuesAsync(
+        Guid blockerId,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<IssueBlocker>> ListBlockersAsync(
         Guid issueId,
         CancellationToken cancellationToken = default);

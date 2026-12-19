@@ -1,44 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
-             xmlns:lucide="https://github.com/AIDotNet/TKCode.Arc/lucide"
              xmlns:vm="using:Tark.ViewModels"
              xmlns:views="using:Tark.Views"
-             xmlns:q="using:Tark.Application.UseCases.Issues"
              x:Class="Tark.Views.WorkItems"
              x:DataType="vm:WorkspaceBoard">
-  <UserControl.Resources>
-    <DataTemplate x:Key="ActionPanel" x:DataType="vm:WorkspaceBoard">
-      <StackPanel Spacing="6" Margin="8,2,8,10">
-        <WrapPanel IsVisible="{Binding !ConfirmingDelete}">
-          <arc:Button Content="{Binding ActionRow?.CompletionLabel^}" Size="Small" Variant="Secondary"
-                      arc:Tooltip.Tip="{Binding Strings.Work_ToggleShortcut^}"
-                      Margin="2" Command="{Binding ApplyActionCommand}" CommandParameter="{x:Static vm:WorkAction.Toggle}" />
-          <arc:Select ItemsSource="{Binding ActionStates}" Width="140" Size="Small" Margin="2"
-                      AutomationProperties.Name="{Binding Strings.Work_State^}"
-                      DisplayMemberBinding="{Binding Name, DataType=q:WorkflowState}"
-                      SelectedValue="{Binding NextState, Mode=TwoWay}" />
-          <arc:Button Content="{Binding Strings.Work_ApplyState^}" Size="Small" Variant="Secondary"
-                      Margin="2" Command="{Binding ApplyActionCommand}" CommandParameter="{x:Static vm:WorkAction.Move}" />
-          <arc:Button Content="{Binding ActionRow?.ArchiveLabel^}" Size="Small" Variant="Ghost"
-                      Margin="2" Command="{Binding ApplyActionCommand}" CommandParameter="{x:Static vm:WorkAction.Archive}" />
-          <arc:Button Content="{Binding Strings.Work_Delete^}" Size="Small" Variant="Ghost"
-                      Margin="2" Command="{Binding ApplyActionCommand}" CommandParameter="{x:Static vm:WorkAction.Delete}" />
-        </WrapPanel>
-        <StackPanel Spacing="6" IsVisible="{Binding ConfirmingDelete}">
-          <TextBlock Text="{Binding Strings.Work_ConfirmDelete^}" TextWrapping="Wrap" />
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <arc:Button Content="{Binding Strings.Work_Cancel^}" Size="Small" Variant="Secondary"
-                        Command="{Binding CloseActionsCommand}" />
-            <arc:Button Content="{Binding Strings.Work_Delete^}" Size="Small"
-                        Command="{Binding ApplyActionCommand}" CommandParameter="{x:Static vm:WorkAction.Delete}" />
-          </StackPanel>
-        </StackPanel>
-        <TextBlock Text="{Binding ActionError^}" Foreground="IndianRed" TextWrapping="Wrap"
-                   IsVisible="{Binding ActionError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-      </StackPanel>
-    </DataTemplate>
-  </UserControl.Resources>
   <UserControl.Styles>
     <Style Selector="TextBlock.overdue">
       <Setter Property="Foreground"
@@ -49,7 +15,7 @@
     <Grid IsVisible="{Binding !ShowBoard}"
           RowDefinitions="Auto,*">
       <Border Classes="rule"
-              Padding="10,10,44,10">
+              Padding="10">
         <Grid ColumnDefinitions="90,*,108,74,96"
               ColumnSpacing="8">
           <TextBlock Classes="muted"
@@ -79,54 +45,42 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:WorkRow">
               <Border Classes="rule">
-                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                  <Button Theme="{DynamicResource WorkButton}"
-                          Padding="10,12"
-                          Command="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).EditItemCommand}"
-                          CommandParameter="{Binding}"
-                          AutomationProperties.Name="{Binding Item.Name}">
-                    <Grid ColumnDefinitions="90,*,108,74,96"
-                          ColumnSpacing="8">
-                      <TextBlock Classes="muted"
-                                 Text="{Binding Key}"
-                                 TextTrimming="CharacterEllipsis"
-                                 arc:Tooltip.Tip="{Binding Key}" />
+                <Button DataContextChanged="OnRowChanged"
+                        Theme="{DynamicResource WorkButton}"
+                        Padding="10,12"
+                        Command="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).EditItemCommand}"
+                        CommandParameter="{Binding}"
+                        AutomationProperties.Name="{Binding Item.Name}">
+                  <Grid ColumnDefinitions="90,*,108,74,96"
+                        ColumnSpacing="8">
+                    <TextBlock Classes="muted"
+                               Text="{Binding Key}"
+                               TextTrimming="CharacterEllipsis"
+                               arc:Tooltip.Tip="{Binding Key}" />
+                    <TextBlock Grid.Column="1"
+                               Classes="label"
+                               Text="{Binding Item.Name}"
+                               arc:Tooltip.Tip="{Binding Item.Name}" />
+                    <Grid Grid.Column="2"
+                          ColumnDefinitions="Auto,*"
+                          ColumnSpacing="7">
+                      <Ellipse Width="9"
+                               Height="9"
+                               Fill="{Binding StateBrush}"
+                               VerticalAlignment="Center" />
                       <TextBlock Grid.Column="1"
-                                 Classes="label"
-                                 Text="{Binding Item.Name}"
-                                 arc:Tooltip.Tip="{Binding Item.Name}" />
-                      <Grid Grid.Column="2"
-                            ColumnDefinitions="Auto,*"
-                            ColumnSpacing="7">
-                        <Ellipse Width="9"
-                                 Height="9"
-                                 Fill="{Binding StateBrush}"
-                                 VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding StateName}"
-                                   TextTrimming="CharacterEllipsis" />
-                      </Grid>
-                      <TextBlock Grid.Column="3"
-                                 Classes="muted"
-                                 Text="{Binding Priority^}" />
-                      <TextBlock Grid.Column="4"
-                                 Classes="muted"
-                                 Classes.overdue="{Binding Overdue}"
-                                 Text="{Binding Due}" />
+                                 Text="{Binding StateName}"
+                                 TextTrimming="CharacterEllipsis" />
                     </Grid>
-                  </Button>
-                  <arc:Button Grid.Column="1" Size="Small" Variant="Ghost" Width="34" Padding="0"
-                              VerticalAlignment="Top" Margin="0,7,0,0"
-                              Command="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).ToggleActionsCommand}"
-                              CommandParameter="{Binding}"
-                              AutomationProperties.Name="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).Strings.Work_Actions^}"
-                              arc:Tooltip.Tip="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).Strings.Work_Actions^}">
-                    <lucide:LucideIcon Kind="Ellipsis" Size="16" />
-                  </arc:Button>
-                  <ContentControl Grid.Row="1" Grid.ColumnSpan="2" Content="{Binding Actions}"
-                                  HorizontalContentAlignment="Stretch" ContentTemplate="{StaticResource ActionPanel}"
-                                  IsVisible="{Binding Actions, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                </Grid>
+                    <TextBlock Grid.Column="3"
+                               Classes="muted"
+                               Text="{Binding Priority^}" />
+                    <TextBlock Grid.Column="4"
+                               Classes="muted"
+                               Classes.overdue="{Binding Overdue}"
+                               Text="{Binding Due}" />
+                  </Grid>
+                </Button>
               </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -177,41 +131,29 @@
                               Background="{arc:ArcDesignTokenResource Surface}"
                               CornerRadius="8"
                               Margin="0,0,0,8">
-                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                          <Button Theme="{DynamicResource WorkButton}"
-                                  Padding="12"
-                                  Command="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).EditItemCommand}"
-                                  CommandParameter="{Binding}"
-                                  AutomationProperties.Name="{Binding Item.Name}">
-                            <StackPanel Spacing="8">
+                        <Button DataContextChanged="OnRowChanged"
+                                Theme="{DynamicResource WorkButton}"
+                                Padding="12"
+                                Command="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).EditItemCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Item.Name}">
+                          <StackPanel Spacing="8">
+                            <TextBlock Classes="muted"
+                                       Text="{Binding Key}" />
+                            <TextBlock Classes="label"
+                                       Text="{Binding Item.Name}"
+                                       TextWrapping="Wrap"
+                                       MaxLines="3" />
+                            <Grid ColumnDefinitions="*,Auto">
                               <TextBlock Classes="muted"
-                                         Text="{Binding Key}" />
-                              <TextBlock Classes="label"
-                                         Text="{Binding Item.Name}"
-                                         TextWrapping="Wrap"
-                                         MaxLines="3" />
-                              <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Classes="muted"
-                                           Text="{Binding Priority^}" />
-                                <TextBlock Grid.Column="1"
-                                           Classes="muted"
-                                           Classes.overdue="{Binding Overdue}"
-                                           Text="{Binding Due}" />
-                              </Grid>
-                            </StackPanel>
-                          </Button>
-                          <arc:Button Grid.Column="1" Size="Small" Variant="Ghost" Width="34" Padding="0"
-                                      VerticalAlignment="Top" Margin="0,7,0,0"
-                                      Command="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).ToggleActionsCommand}"
-                                      CommandParameter="{Binding}"
-                                      AutomationProperties.Name="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).Strings.Work_Actions^}"
-                                      arc:Tooltip.Tip="{Binding $parent[views:WorkItems].((vm:WorkspaceBoard)DataContext).Strings.Work_Actions^}">
-                            <lucide:LucideIcon Kind="Ellipsis" Size="16" />
-                          </arc:Button>
-                          <ContentControl Grid.Row="1" Grid.ColumnSpan="2" Content="{Binding Actions}"
-                                          HorizontalContentAlignment="Stretch" ContentTemplate="{StaticResource ActionPanel}"
-                                          IsVisible="{Binding Actions, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                        </Grid>
+                                         Text="{Binding Priority^}" />
+                              <TextBlock Grid.Column="1"
+                                         Classes="muted"
+                                         Classes.overdue="{Binding Overdue}"
+                                         Text="{Binding Due}" />
+                            </Grid>
+                          </StackPanel>
+                        </Button>
                       </Border>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
@@ -222,5 +164,23 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>
+    <arc:Dialog IsOpen="{Binding ConfirmingDelete, Mode=TwoWay}" CloseOnOutsidePress="False"
+                Title="{Binding Strings.Work_Delete^}">
+      <StackPanel Spacing="8">
+        <TextBlock Text="{Binding ActionRow?.ParentLabel}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Strings.Work_ConfirmDelete^}" TextWrapping="Wrap" />
+      </StackPanel>
+      <arc:Dialog.Actions>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <arc:Button Variant="Secondary" Content="{Binding Strings.Work_Cancel^}" Command="{Binding CloseActionsCommand}" />
+          <arc:Button Content="{Binding Strings.Work_Delete^}" Command="{Binding ApplyActionCommand}"
+                      CommandParameter="{x:Static vm:WorkAction.Delete}" />
+        </StackPanel>
+      </arc:Dialog.Actions>
+    </arc:Dialog>
+    <arc:Dialog IsOpen="{Binding ActionFailed, Mode=OneWay}" Title="{Binding Strings.Work_Actions^}"
+                Closed="OnErrorClosed">
+      <TextBlock Text="{Binding ActionError^}" TextWrapping="Wrap" />
+    </arc:Dialog>
   </Panel>
 </UserControl>

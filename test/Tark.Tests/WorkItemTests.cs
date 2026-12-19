@@ -185,7 +185,7 @@ public sealed class WorkItemTests : IAsyncLifetime
         _board.Name = "Must roll back";
         details.ChildName = "Must roll back too";
         details.AddChildCommand.Execute(null);
-        details.Relation = IssueRelationType.BlockedBy;
+        details.Section = "dependencies";
         details.Target = Row(second.Id);
         details.ConnectCommand.Execute(null);
         await _board.SaveCommand.ExecuteAsync(null);
@@ -207,7 +207,7 @@ public sealed class WorkItemTests : IAsyncLifetime
         _board.Query = "Vis";
         async Task Apply(WorkAction action)
         {
-            _board.ToggleActionsCommand.Execute(Row(item.Id));
+            _board.SelectActionRowCommand.Execute(Row(item.Id));
             await _board.ApplyActionCommand.ExecuteAsync(action);
             Assert.Null(_board.ActionError);
         }
@@ -216,7 +216,7 @@ public sealed class WorkItemTests : IAsyncLifetime
         Assert.True(Assert.Single(Assert.Single(_board.Groups).Rows).Item.IsCompleted);
         await Apply(WorkAction.Toggle);
         Assert.False(Row(item.Id).Item.IsCompleted);
-        _board.ToggleActionsCommand.Execute(Row(item.Id));
+        _board.SelectActionRowCommand.Execute(Row(item.Id));
         _board.NextState = _board.ActionStates.Single(s => s.Group == StateGroup.Started);
         await _board.ApplyActionCommand.ExecuteAsync(WorkAction.Move);
         Assert.Equal(StateGroup.Started, Row(item.Id).State?.Group);
@@ -248,7 +248,7 @@ public sealed class WorkItemTests : IAsyncLifetime
         var id = Assert.Single(_board.Items).Item.Id;
         var details = await Edit(id);
         Assert.False(details.AllowChildren);
-        details.Relation = IssueRelationType.BlockedBy;
+        details.Section = "dependencies";
         details.Target = Assert.Single(details.Targets);
         details.ConnectCommand.Execute(null);
         await _board.SaveCommand.ExecuteAsync(true);
@@ -289,6 +289,102 @@ public sealed class WorkItemTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CreateWithExistingAndNewChildrenBothDependencyDirectionsAndLinks()
+    {
+        var existing = await Create("Candidate");
+        var nested = await _dispatcher.SendAsync(new AddSubIssueCommand(existing.Id, "Nested"));
+        var before = await Create("Before");
+        var after = await Create("After");
+        await _board.RefreshCommand.ExecuteAsync(null);
+        _board.CreateCommand.Execute(null);
+        await _board.LoadOptionsCommand.ExecutionTask!;
+        _board.Name = "New parent";
+        _board.CreateMore = true;
+        _board.OpenSectionCommand.Execute("children");
+        var details = Assert.IsType<IssueDetails>(_board.Details);
+        Assert.DoesNotContain(details.Candidates, r => r.Item.Id == nested.Id);
+        details.Existing = Row(existing.Id);
+        details.AttachCommand.Execute(null);
+        Assert.Equal([0, 1], details.Children.Select(r => r.Depth));
+        Assert.DoesNotContain(details.Candidates, r => r.Item.Id == existing.Id);
+        details.ChildMode = "new";
+        details.ChildName = "Fresh child";
+        details.AddChildCommand.Execute(null);
+        _board.OpenSectionCommand.Execute("dependencies");
+        details.Target = Row(before.Id);
+        details.ConnectCommand.Execute(null);
+        details.Direction = "blocks";
+        details.Target = Row(after.Id);
+        details.Section = "relations";
+        Assert.Null(details.Target);
+        details.RevealPendingInput();
+        Assert.Equal("dependencies", details.Section);
+        Assert.Equal(after.Id, details.Target?.Item.Id);
+        details.ConnectCommand.Execute(null);
+        Assert.Equal(2, details.VisibleConnections.Count());
+        _board.OpenSectionCommand.Execute("relations");
+        Assert.Empty(details.VisibleConnections);
+        details.Target = Row(existing.Id);
+        details.ConnectCommand.Execute(null);
+        _board.OpenSectionCommand.Execute("links");
+        details.LinkUrl = "https://example.org";
+        details.AddLinkCommand.Execute(null);
+        var page = Path.Combine(_directory.FullName, "Local note.md");
+        await File.WriteAllTextAsync(page, "Hello");
+        details.AddFile(page);
+        await _board.SaveCommand.ExecuteAsync(null);
+        Assert.Null(_board.ErrorMessage);
+        Assert.True(_board.CreatingIssue);
+        Assert.False(_board.ShowDetails);
+        Assert.Null(_board.Details!.GetChanges());
+        _board.EditorOpen = false;
+        var id = _board.Items.Single(r => r.Item.Name == "New parent").Item.Id;
+        Assert.Equal(id, Row(existing.Id).Item.ParentId);
+        Assert.Equal(existing.Id, Row(nested.Id).Item.ParentId);
+        details = await Edit(id);
+        Assert.Equal(2, details.ChildCount);
+        Assert.Equal(2, details.DependencyCount);
+        Assert.Equal(1, details.RelationCount);
+        Assert.Equal(2, details.Links.Count);
+        Assert.Equal(page, Assert.Single(details.Links, l => l.Local).LocalPath);
+        Assert.Equal(id, Assert.Single(await _dispatcher.SendAsync(new GetIssueBlockersQuery(after.Id))).BlockedById);
+        details.DisconnectCommand.Execute(Assert.Single(details.Connections, r => r.Edge.BlocksTarget));
+        await _board.SaveCommand.ExecuteAsync(null);
+        Assert.Empty(await _dispatcher.SendAsync(new GetIssueBlockersQuery(after.Id)));
+        Assert.Equal(before.Id, Assert.Single(await _dispatcher.SendAsync(new GetIssueBlockersQuery(id))).BlockedById);
+    }
+
+    [Fact]
+    public async Task AttachingAnAncestorOrAlreadyParentedItemRollsBackTheWholeSave()
+    {
+        var root = await Create("Root");
+        var child = await _dispatcher.SendAsync(new AddSubIssueCommand(root.Id, "Child"));
+        var free = await Create("Free");
+        var details = await Edit(child.Id);
+        Assert.DoesNotContain(details.Candidates, row => row.Item.Id == root.Id);
+        await Assert.ThrowsAsync<InvalidSubIssueException>(() =>
+            _dispatcher.SendAsync(new AttachSubIssueCommand(child.Id, root.Id)).AsTask());
+        Assert.Null((await _dispatcher.SendAsync(new GetIssueQuery(root.Id)))!.ParentId);
+        _board.EditorOpen = false;
+        _board.CreateCommand.Execute(null);
+        await _board.LoadOptionsCommand.ExecutionTask!;
+        _board.Name = "Stale save";
+        details = _board.Details!;
+        details.Existing = Row(free.Id);
+        details.AttachCommand.Execute(null);
+        details.DetachCommand.Execute(Assert.Single(details.Children));
+        Assert.Null(details.GetChanges());
+        details.Existing = Row(free.Id);
+        details.AttachCommand.Execute(null);
+        await _dispatcher.SendAsync(new AttachSubIssueCommand(root.Id, free.Id));
+        await _board.SaveCommand.ExecuteAsync(null);
+        Assert.True(_board.EditorOpen);
+        Assert.NotNull(_board.ErrorMessage);
+        Assert.Equal(root.Id, (await _dispatcher.SendAsync(new GetIssueQuery(free.Id)))!.ParentId);
+        Assert.Equal(3, (await _dispatcher.SendAsync(new GetIssuesQuery(_project.Id))).Count);
+    }
+
+    [Fact]
     public async Task HeadlessViewsRenderListBoardAndDetails()
     {
         var issue = await Create("Test");
@@ -304,13 +400,29 @@ public sealed class WorkItemTests : IAsyncLifetime
             var surface = new WorkSurface { DataContext = _board };
             window.Content = surface;
             window.Show();
-            _board.ToggleActionsCommand.Execute(Row(issue.Id));
             window.UpdateLayout();
             Assert.Contains(surface.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Test");
-            Assert.Contains(surface.GetVisualDescendants().OfType<TKCode.Arc.Button>(),
-                b => b.Command == _board.ApplyActionCommand && b.CommandParameter is WorkAction.Toggle && b.IsEffectivelyVisible);
             var rowButton = surface.GetVisualDescendants().OfType<Button>()
                 .First(b => b.Command == _board.EditItemCommand && b.CommandParameter == Row(issue.Id));
+            var menu = TKCode.Arc.ContextMenu.GetMenu(rowButton);
+            Assert.NotNull(menu);
+            var bounds = rowButton.Bounds;
+            void RightClick(Control control)
+            {
+                var point = control.TranslatePoint(new Point(10, 10), window)!.Value;
+                window.MouseDown(point, MouseButton.Right);
+                window.MouseUp(point, MouseButton.Right);
+                Dispatcher.UIThread.RunJobs();
+            }
+            RightClick(rowButton);
+            window.UpdateLayout();
+            Assert.True(menu.IsOpen);
+            var states = Assert.Single(menu.Items.OfType<TKCode.Arc.MenuEntry>(), entry => entry.HasSubmenu);
+            Assert.Equal(_board.States.Count, states.Items.Count);
+            Assert.All(menu.Items.OfType<TKCode.Arc.MenuEntry>(), entry => Assert.False(string.IsNullOrWhiteSpace(entry.Header?.ToString())));
+            Assert.Equal(bounds, rowButton.Bounds);
+            menu.Close();
+            Assert.False(menu.IsOpen);
             void Press(Key key, KeyModifiers modifiers = KeyModifiers.None) =>
                 rowButton.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers });
             Press(Key.Delete);
@@ -325,6 +437,15 @@ public sealed class WorkItemTests : IAsyncLifetime
             _board.Layout = "board";
             window.UpdateLayout();
             Assert.Contains(surface.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Test");
+            var card = surface.GetVisualDescendants().OfType<Button>()
+                .First(b => b.IsEffectivelyVisible && b.Command == _board.EditItemCommand && b.CommandParameter == Row(issue.Id));
+            var cardMenu = TKCode.Arc.ContextMenu.GetMenu(card);
+            Assert.NotNull(cardMenu);
+            var originalSize = card.Bounds;
+            RightClick(card);
+            Assert.True(cardMenu.IsOpen);
+            Assert.Equal(originalSize, card.Bounds);
+            cardMenu.Close();
             var pane = new IssueDetailsPane { DataContext = details };
             window.Content = pane;
             window.UpdateLayout();
@@ -339,11 +460,34 @@ public sealed class WorkItemTests : IAsyncLifetime
             var dialog = editor.FindControl<TKCode.Arc.Dialog>("EditorDialog");
             Assert.NotNull(dialog?.Surface);
             Assert.True(dialog.IsOpen);
-            _board.ShowDetails = true;
+            var root = editor.FindControl<Grid>("Root")!;
+            var editorMenu = TKCode.Arc.ContextMenu.GetMenu(root);
+            Assert.NotNull(editorMenu);
+            RightClick(root);
+            Assert.True(editorMenu.IsOpen);
+            var groups = editorMenu.Items.OfType<TKCode.Arc.MenuEntry>().Where(entry => entry.HasSubmenu).ToArray();
+            Assert.Equal([2, 2, 5], groups.Select(group => group.Items.Count));
+            void KeyStroke(PhysicalKey key)
+            {
+                window.KeyPressQwerty(key, RawInputModifiers.None);
+                window.KeyReleaseQwerty(key, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+            }
+            KeyStroke(PhysicalKey.Home);
+            KeyStroke(PhysicalKey.ArrowRight);
+            KeyStroke(PhysicalKey.ArrowDown);
+            KeyStroke(PhysicalKey.Enter);
+            Assert.False(editorMenu.IsOpen);
+            Assert.True(_board.ShowDetails);
+            Assert.Equal("new", _board.Details!.ChildMode);
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             Assert.Contains(dialog.Surface.GetVisualDescendants().OfType<IssueDetailsPane>(),
                 d => d.IsEffectivelyVisible && d.Bounds.Width > 200);
+            _board.OpenSectionCommand.Execute("links");
+            window.UpdateLayout();
+            Assert.Equal(2, dialog.Surface.GetVisualDescendants().OfType<TKCode.Arc.Input>()
+                .Count(i => i.IsEffectivelyVisible && i.Bounds is { Height: > 15, Width: > 80 }));
             _board.EditorOpen = false;
             Dispatcher.UIThread.RunJobs();
         }

@@ -13,6 +13,7 @@ namespace Tark.Application.UseCases.Issues;
 public sealed record CreateIssueCommand(IssueCreateDto Issue)
     : IRequest<IssueDto>
 {
+    public IssueDetailChanges? Details { get; init; }
     public IReadOnlyList<Guid> LabelIds { get; init; } = [];
     public IReadOnlyList<Guid> CycleIds { get; init; } = [];
     public IReadOnlyList<Guid> ModuleIds { get; init; } = [];
@@ -20,6 +21,7 @@ public sealed record CreateIssueCommand(IssueCreateDto Issue)
 
 public sealed class CreateIssueHandler(
     IProjectRepository projectRepository,
+    IIssueRepository issueRepository,
     IssueReferenceValidator validator,
     IssueWorkflowService workflow,
     IssueSequenceAllocator allocator,
@@ -42,7 +44,7 @@ public sealed class CreateIssueHandler(
         await validator.ValidateAsync(project.Id, dto.ParentId, dto.TypeId, dto.EstimatePointId, cancellationToken);
         var state = await workflow.ResolveAsync(project.Id, dto.StateId ?? project.DefaultStateId, cancellationToken);
         // The link handlers save through the same scoped unit of work.
-        var hasLinks = command.LabelIds.Count > 0 || command.CycleIds.Count > 0 || command.ModuleIds.Count > 0;
+        var hasLinks = command.Details is not null || command.LabelIds.Count > 0 || command.CycleIds.Count > 0 || command.ModuleIds.Count > 0;
         await using var transaction = hasLinks ? await unitOfWork.BeginTransactionAsync(cancellationToken) : null;
         var issue = await allocator.CreateAsync(project.Id, sequence =>
         {
@@ -60,6 +62,9 @@ public sealed class CreateIssueHandler(
         foreach (var module in command.ModuleIds.Distinct())
             if (!await sender.Send(new AddIssueToModuleCommand(module, issue.Id), cancellationToken))
                 throw new KeyNotFoundException("The selected module no longer exists.");
+
+        if (command.Details is { } details)
+            await details.ApplyAsync(issue.Id, issueRepository, sender, cancellationToken);
 
         if (transaction is not null)
             await transaction.CommitAsync(cancellationToken);

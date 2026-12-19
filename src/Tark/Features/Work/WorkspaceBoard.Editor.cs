@@ -144,7 +144,10 @@ public sealed partial class WorkspaceBoard
         var name = Name?.Trim();
         var code = Identifier?.Trim().ToUpperInvariant();
         if (string.IsNullOrEmpty(name))
+        {
+            ShowDetails = false;
             ErrorMessage = Strings.Work_NameRequired;
+        }
         else if (EditingProject && (string.IsNullOrEmpty(code) || code.Length > 12 ||
             code.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-')))
             ErrorMessage = Strings.Work_InvalidCode;
@@ -152,11 +155,12 @@ public sealed partial class WorkspaceBoard
             ErrorMessage = Strings.Work_DuplicateCode;
         else if (!EditingProject && SelectedProject is null)
             ErrorMessage = Strings.Work_ChooseProject;
-        else if (EditingIssue && (OptionsFailed || EditingExistingIssue && Details is null))
+        else if (EditingIssue && (OptionsFailed || Details is null))
             ErrorMessage = Strings.Work_OptionsError;
-        else if (EditingExistingIssue && Details is { HasPendingInput: true })
+        else if (EditingIssue && Details is { HasPendingInput: true })
         {
             ShowDetails = true;
+            Details.RevealPendingInput();
             ErrorMessage = Strings.Work_PendingDetail;
         }
         if (ErrorMessage is not null)
@@ -212,6 +216,7 @@ public sealed partial class WorkspaceBoard
                         SelectedType?.Id, name!, null, newDescription.Html, newDescription.Text, Priority, start, due, SelectedEstimate?.Id)
                     { IsDraft = IsDrafts })
                     {
+                        Details = Details?.GetChanges(),
                         LabelIds = [.. SelectedLabels.Select(l => l.Id)],
                         CycleIds = [.. SelectedCycles.Select(c => c.Id)],
                         ModuleIds = [.. SelectedModules.Select(m => m.Id)]
@@ -219,9 +224,15 @@ public sealed partial class WorkspaceBoard
                     break;
             }
         }
+        catch (InvalidSubIssueException)
+        {
+            OpenSection("children");
+            ErrorMessage = Strings.Work_InvalidChild;
+            return;
+        }
         catch (BlockerCycleException)
         {
-            ShowDetails = true;
+            OpenSection("dependencies");
             ErrorMessage = Strings.Work_BlockerCycle;
             return;
         }

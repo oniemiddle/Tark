@@ -1,7 +1,5 @@
 using Avalonia.Media;
 
-using CommunityToolkit.Mvvm.ComponentModel;
-
 using Tark.Application.DTOs;
 using Tark.Application.UseCases.Issues;
 using Tark.Domain.Enums;
@@ -49,12 +47,11 @@ public sealed record ProjectRow(ProjectDto Project, int Total, int Completed)
         ? Project.Identifier[..1] : Project.Emoji;
 }
 
-public sealed partial class WorkRow(WorkItemSummary item, ProjectDto project, WorkflowState? state) : ObservableObject
+public sealed class WorkRow(WorkItemSummary item, ProjectDto project, WorkflowState? state)
 {
     public WorkItemSummary Item { get; } = item;
     public ProjectDto Project { get; } = project;
     public WorkflowState? State { get; } = state;
-    [ObservableProperty] public partial WorkspaceBoard? Actions { get; internal set; }
     public IObservable<string?> CompletionLabel => Item.IsCompleted
         ? ViewModelBase.Strings.Work_Reopen : ViewModelBase.Strings.Work_Complete;
     public IObservable<string?> ArchiveLabel => Item.IsArchived
