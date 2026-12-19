@@ -141,7 +141,8 @@ public sealed partial class WorkspaceBoard : ViewModelBase, IDisposable
 
     private void ResetPage()
     {
-        EditItemCommand.Cancel();
+        CloseActions();
+        ApplyActionCommand.Cancel();
         EditorOpen = false;
         LoadPlanningCommand.Cancel();
         PlanningItems = [];
@@ -151,6 +152,7 @@ public sealed partial class WorkspaceBoard : ViewModelBase, IDisposable
 
     private void ApplyFilters()
     {
+        CloseActions();
         Project = _host.Segments is ["workspace", "projects", var key, ..] && Guid.TryParse(key, out var id)
             ? Projects.FirstOrDefault(p => p.Id == id) : null;
         var term = Query?.Trim() ?? "";
@@ -163,7 +165,8 @@ public sealed partial class WorkspaceBoard : ViewModelBase, IDisposable
             return;
         }
 
-        var rows = _rows.Where(r => r.Item.IsDraft == IsDrafts && (Project is null || r.Project.Id == Project.Id))
+        var rows = _rows.Where(r => r.Item.IsArchived == (Filter == "archived")
+                && r.Item.IsDraft == IsDrafts && (Project is null || r.Project.Id == Project.Id))
             .Where(r => r.Matches(term)).ToArray();
         Open = rows.Count(r => r.IsOpen);
         Completed = rows.Count(r => r.Item.IsCompleted);
@@ -187,7 +190,7 @@ public sealed partial class WorkspaceBoard : ViewModelBase, IDisposable
 
     private ProjectRow[] FindProjects(string term)
     {
-        var issues = _rows.Where(r => !r.Item.IsDraft).ToLookup(r => r.Item.ProjectId);
+        var issues = _rows.Where(r => !r.Item.IsDraft && !r.Item.IsArchived).ToLookup(r => r.Item.ProjectId);
         return Projects.Where(p => p.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
                 || p.Identifier.Contains(term, StringComparison.OrdinalIgnoreCase))
             .Select(p => new ProjectRow(p, issues[p.Id].Count(), issues[p.Id].Count(r => r.Item.IsCompleted)))
@@ -221,6 +224,7 @@ public sealed partial class WorkspaceBoard : ViewModelBase, IDisposable
     public void Dispose()
     {
         _host.PropertyChanged -= OnNavigation;
+        ApplyActionCommand.Cancel();
         LoadOptionsCommand.Cancel();
         RefreshCommand.Cancel();
         LoadPlanningCommand.Cancel();

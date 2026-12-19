@@ -17,6 +17,27 @@ public sealed partial class WorkspaceBoard
 {
     private int _optionsLoad;
 
+    [ObservableProperty] public partial IssueDetails? Details { get; private set; }
+    [ObservableProperty] public partial bool ShowDetails { get; set; }
+
+    partial void OnParentItemChanged(WorkRow? value)
+    {
+        if (Details is not null)
+            Details.ParentId = value?.Item.Id;
+    }
+
+    [RelayCommand]
+    private void OpenSection(string section)
+    {
+        if (Details is not { } details || section == "children" && !details.AllowChildren)
+            return;
+        details.Section = section;
+        ShowDetails = true;
+    }
+
+    [RelayCommand]
+    private void ShowDescription() => ShowDetails = false;
+
     public bool CreatingIssue => EditingIssue && _editing is null;
     public bool EditingExistingIssue => EditingIssue && _editing is not null;
     public bool IssueEditorOpen
@@ -45,11 +66,15 @@ public sealed partial class WorkspaceBoard
     [ObservableProperty] public partial string IssueKey { get; private set; } = "";
     [ObservableProperty] public partial bool CreateMore { get; set; }
     [ObservableProperty] public partial bool OptionsFailed { get; private set; }
-    [ObservableProperty] public partial IssueOptions Options { get; private set; } = new([], [], [], []);
+    [ObservableProperty] public partial IssueOptions Options { get; private set; } = IssueOptions.Empty;
     [ObservableProperty] public partial IssueTypeDto? SelectedType { get; set; }
     [ObservableProperty] public partial WorkRow? ParentItem { get; set; }
-    [ObservableProperty] public partial CycleDto? SelectedCycle { get; set; }
-    [ObservableProperty] public partial ModuleDto? SelectedModule { get; set; }
+    [ObservableProperty] public partial EstimateChoice? SelectedEstimate { get; set; }
+    public ObservableCollection<CycleDto> SelectedCycles { get; } = [];
+    public ObservableCollection<ModuleDto> SelectedModules { get; } = [];
+
+    [RelayCommand]
+    private void ClearEstimate() => SelectedEstimate = null;
 
     partial void OnEditorOpenChanged(bool value)
     {
@@ -63,12 +88,14 @@ public sealed partial class WorkspaceBoard
     private async Task LoadOptionsAsync(CancellationToken token)
     {
         var load = ++_optionsLoad;
+        Details = null;
         OptionsFailed = false;
-        Options = new([], [], [], []);
+        Options = IssueOptions.Empty;
         SelectedType = null;
         SelectedLabels.Clear();
-        SelectedCycle = null;
-        SelectedModule = null;
+        SelectedCycles.Clear();
+        SelectedModules.Clear();
+        SelectedEstimate = null;
         ParentItem = null;
         RefreshParents();
         if (SelectedProject is not { } project)
@@ -84,6 +111,7 @@ public sealed partial class WorkspaceBoard
             if (issue is null)
             {
                 Options = options;
+                Details = new(project, null, IsDrafts, _rows, [], [], [], []);
                 SelectedType = options.Types.FirstOrDefault();
                 return;
             }
@@ -91,6 +119,10 @@ public sealed partial class WorkspaceBoard
             var labels = await _dispatcher.SendAsync(new GetIssueLabelsQuery(issue.Id), token);
             var cycles = await _dispatcher.SendAsync(new GetIssueCyclesQuery(issue.Id), token);
             var modules = await _dispatcher.SendAsync(new GetIssueModulesQuery(issue.Id), token);
+            var relations = await _dispatcher.SendAsync(new GetIssueRelationsQuery(issue.Id), token);
+            var blockers = await _dispatcher.SendAsync(new GetIssueBlockersQuery(issue.Id), token);
+            var blocking = await _dispatcher.SendAsync(new GetIssueBlockersQuery(issue.Id, BlocksTarget: true), token);
+            var links = await _dispatcher.SendAsync(new GetIssueLinksQuery(issue.Id), token);
             if (!IsCurrentLoad(load, token, project.Id, issue.Id))
                 return;
 
@@ -99,13 +131,20 @@ public sealed partial class WorkspaceBoard
             var labelIds = labels.Select(l => l.Id).ToHashSet();
             foreach (var label in options.Labels.Where(l => labelIds.Contains(l.Id)))
                 SelectedLabels.Add(label);
-            SelectedCycle = cycles.Count > 0
-                ? options.Cycles.FirstOrDefault(c => c.Id == cycles[0].Id)
-                : null;
-            SelectedModule = modules.Count > 0
-                ? options.Modules.FirstOrDefault(m => m.Id == modules[0].Id)
-                : null;
+            var cycleIds = cycles.Select(c => c.Id).ToHashSet();
+            foreach (var cycle in options.Cycles.Where(c => cycleIds.Contains(c.Id)))
+                SelectedCycles.Add(cycle);
+            var moduleIds = modules.Select(m => m.Id).ToHashSet();
+            foreach (var module in options.Modules.Where(m => moduleIds.Contains(m.Id)))
+                SelectedModules.Add(module);
+            SelectedEstimate = options.Estimates.FirstOrDefault(e => e.Id == issue.EstimatePointId);
             ParentItem = Parents.FirstOrDefault(p => p.Item.Id == issue.ParentId);
+            Details = new IssueDetails(project, issue, issue.IsDraft, _rows, relations, blockers, blocking, links);
+            // Never turn an incomplete option list into implicit removals.
+            if (SelectedLabels.Count != labelIds.Count || SelectedCycles.Count != cycleIds.Count
+                || SelectedModules.Count != moduleIds.Count
+                || SelectedEstimate?.Id != issue.EstimatePointId || ParentItem?.Item.Id != issue.ParentId)
+                OptionsFailed = true;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -125,6 +164,8 @@ public sealed partial class WorkspaceBoard
 
     private void PrepareNextItem()
     {
+        ShowDetails = false;
+        Details = new(SelectedProject!, null, IsDrafts, _rows, [], [], [], []);
         Name = "";
         DescriptionDocument = new(null);
         Start = "";
@@ -133,15 +174,17 @@ public sealed partial class WorkspaceBoard
         SelectedState = AvailableStates.FirstOrDefault(s => s.Id == SelectedProject?.DefaultStateId);
         SelectedType = Options.Types.FirstOrDefault();
         SelectedLabels.Clear();
-        SelectedCycle = null;
-        SelectedModule = null;
+        SelectedCycles.Clear();
+        SelectedModules.Clear();
+        SelectedEstimate = null;
         ParentItem = null;
         RefreshParents();
     }
 
     private void RefreshParents()
     {
-        var rows = _rows.Where(r => r.Project.Id == SelectedProject?.Id && !r.Item.IsDraft).ToArray();
+        var rows = _rows.Where(r => r.Project.Id == SelectedProject?.Id && !r.Item.IsDraft
+            && (!r.Item.IsArchived || r.Item.Id == _editing?.ParentId)).ToArray();
         if (_editing is { } issue)
         {
             var excluded = new HashSet<Guid> { issue.Id };

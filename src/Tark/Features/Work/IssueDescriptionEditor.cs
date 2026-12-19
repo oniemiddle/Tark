@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 
+using R3;
+
 using Tark.ViewModels;
 
 using TKCode.Arc;
@@ -38,7 +40,8 @@ public sealed class IssueDescriptionEditor : Decorator
             Profile = RichTextEditorProfile.Arc,
             Html = document.InitialHtml ?? string.Empty
         };
-        _ = editor.Bind(RichTextEditor.PlaceholderProperty, ViewModelBase.Strings.Work_Describe!);
+        _ = editor.Bind(RichTextEditor.PlaceholderProperty,
+            ViewModelBase.Strings.Work_Describe.ToObservable().Select(text => text ?? "").AsSystemObservable());
         editor.ContentChanged += (_, args) => document.Changes = args.Value;
         Child = editor;
     }

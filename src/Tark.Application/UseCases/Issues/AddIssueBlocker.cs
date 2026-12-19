@@ -5,6 +5,8 @@ using Tark.Application.Interfaces.Repositories;
 
 namespace Tark.Application.UseCases.Issues;
 
+public sealed class BlockerCycleException() : InvalidOperationException("Adding this blocker would create a cycle.");
+
 public sealed record AddIssueBlockerCommand(
     Guid IssueId,
     Guid BlockedById) : IRequest<bool>;
@@ -42,8 +44,7 @@ public sealed class AddIssueBlockerHandler(
 
         if (WouldCreateCycle(issue.Id, blockedBy.Id, graph))
         {
-            throw new InvalidOperationException(
-                "Adding this blocker would create a cycle.");
+            throw new BlockerCycleException();
         }
 
         var added = await repository.AddBlockerAsync(

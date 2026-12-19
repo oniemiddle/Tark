@@ -57,23 +57,14 @@ public sealed partial class WorkspaceBoard
         AvailableStates = States.Where(s => s.ProjectId == value?.Id).ToArray();
         OnPropertyChanged(nameof(AvailableStates));
         SelectedState = AvailableStates.FirstOrDefault(s => s.Id == value?.DefaultStateId);
-        if (EditingIssue && _editing is null)
-        {
-            Options = new([], [], [], []);
-            SelectedType = null;
-            SelectedLabels.Clear();
-            SelectedCycle = null;
-            SelectedModule = null;
-            ParentItem = null;
-            RefreshParents();
-            if (IssueEditorOpen)
-                LoadOptionsCommand.Execute(null);
-        }
+        if (IssueEditorOpen && _editing is null)
+            LoadOptionsCommand.Execute(null);
     }
 
     [RelayCommand]
     private void Create()
     {
+        EditItemCommand.Cancel();
         var kind = Section switch
         {
             "cycles" => EditorKind.Cycle,
@@ -87,6 +78,8 @@ public sealed partial class WorkspaceBoard
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task EditItemAsync(WorkRow row, CancellationToken token)
     {
+        if (ApplyActionCommand.IsRunning || EditorOpen)
+            return;
         try
         {
             var issue = await _dispatcher.SendAsync(new GetIssueQuery(row.Item.Id), token);
@@ -105,6 +98,9 @@ public sealed partial class WorkspaceBoard
 
     private void OpenEditor(EditorKind kind, IssueDto? issue = null)
     {
+        CloseActions();
+        ShowDetails = false;
+        Details = null;
         CreateMore = false;
         _kind = kind;
         _editing = issue;
@@ -142,13 +138,16 @@ public sealed partial class WorkspaceBoard
     [RelayCommand]
     private async Task SaveAsync(bool? publish)
     {
-        if (_workspaceId is not { } workspaceId || !EditorOpen)
+        if (_workspaceId is not { } workspaceId || !EditorOpen || EditingIssue && LoadOptionsCommand.IsRunning)
             return;
         ErrorMessage = null;
         var name = Name?.Trim();
         var code = Identifier?.Trim().ToUpperInvariant();
         if (string.IsNullOrEmpty(name))
+        {
+            ShowDetails = false;
             ErrorMessage = Strings.Work_NameRequired;
+        }
         else if (EditingProject && (string.IsNullOrEmpty(code) || code.Length > 12 ||
             code.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-')))
             ErrorMessage = Strings.Work_InvalidCode;
@@ -156,8 +155,14 @@ public sealed partial class WorkspaceBoard
             ErrorMessage = Strings.Work_DuplicateCode;
         else if (!EditingProject && SelectedProject is null)
             ErrorMessage = Strings.Work_ChooseProject;
-        else if (EditingIssue && OptionsFailed)
+        else if (EditingIssue && (OptionsFailed || Details is null))
             ErrorMessage = Strings.Work_OptionsError;
+        else if (EditingIssue && Details is { HasPendingInput: true })
+        {
+            ShowDetails = true;
+            Details.RevealPendingInput();
+            ErrorMessage = Strings.Work_PendingDetail;
+        }
         if (ErrorMessage is not null)
             return;
         if (!ParseDate(Start, out var start) || !ParseDate(Due, out var due) || start > due)
@@ -187,16 +192,17 @@ public sealed partial class WorkspaceBoard
                     var description = DescriptionDocument ?? new IssueDescription(null);
                     var update = new IssueUpdateDto(name!, description.Json, description.Html,
                         description.Text, Priority, start, due,
-                        SelectedState?.Id, ParentItem?.Item.Id, SelectedType?.Id ?? issue.TypeId,
-                        issue.EstimatePointId, issue.Point, issue.SortOrder)
+                        ParentId: ParentItem?.Item.Id, StateId: SelectedState?.Id, TypeId: SelectedType?.Id ?? issue.TypeId,
+                        EstimatePointId: SelectedEstimate?.Id, Point: issue.Point, SortOrder: issue.SortOrder)
                     {
                         PublishDraft = issue.IsDraft && publish == true
                     };
                     var command = new UpdateIssueCommand(issue.Id, update)
                     {
+                        Details = Details?.GetChanges(),
                         LabelIds = [.. SelectedLabels.Select(l => l.Id)],
-                        CycleId = SelectedCycle?.Id,
-                        ModuleId = SelectedModule?.Id
+                        CycleIds = [.. SelectedCycles.Select(c => c.Id)],
+                        ModuleIds = [.. SelectedModules.Select(m => m.Id)]
                     };
                     if (!await _dispatcher.SendAsync(command))
                     {
@@ -207,15 +213,28 @@ public sealed partial class WorkspaceBoard
                 case EditorKind.Issue:
                     var newDescription = DescriptionDocument ?? new IssueDescription(null);
                     await _dispatcher.SendAsync(new CreateIssueCommand(new(projectId, ParentItem?.Item.Id, SelectedState?.Id,
-                        SelectedType?.Id, name!, null, newDescription.Html, newDescription.Text, Priority, start, due, null)
+                        SelectedType?.Id, name!, null, newDescription.Html, newDescription.Text, Priority, start, due, SelectedEstimate?.Id)
                     { IsDraft = IsDrafts })
                     {
+                        Details = Details?.GetChanges(),
                         LabelIds = [.. SelectedLabels.Select(l => l.Id)],
-                        CycleId = SelectedCycle?.Id,
-                        ModuleId = SelectedModule?.Id
+                        CycleIds = [.. SelectedCycles.Select(c => c.Id)],
+                        ModuleIds = [.. SelectedModules.Select(m => m.Id)]
                     });
                     break;
             }
+        }
+        catch (InvalidSubIssueException)
+        {
+            OpenSection("children");
+            ErrorMessage = Strings.Work_InvalidChild;
+            return;
+        }
+        catch (BlockerCycleException)
+        {
+            OpenSection("dependencies");
+            ErrorMessage = Strings.Work_BlockerCycle;
+            return;
         }
         catch (Exception error)
         {
@@ -233,7 +252,8 @@ public sealed partial class WorkspaceBoard
             return;
         }
         EditorOpen = false;
-        ClearFilters();
+        if (!EditingExistingIssue)
+            ClearFilters();
         if (created is not null)
         {
             Projects = Projects.Append(created).OrderBy(p => p.Name).ToArray();

@@ -219,6 +219,8 @@
                                Label="{Binding Strings.Work_Done^}" />
           <arc:SegmentedOption Value="overdue"
                                Label="{Binding Strings.Work_Overdue^}" />
+          <arc:SegmentedOption Value="archived"
+                               Label="{Binding Strings.Work_Archived^}" />
         </arc:SegmentedControl>
         <TextBlock Grid.Column="1"
                    Text="{Binding Items.Count}"

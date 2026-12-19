@@ -5,7 +5,7 @@ using Tark.Application.Interfaces.Repositories;
 
 namespace Tark.Application.UseCases.Issues;
 
-public sealed record GetIssueBlockersQuery(Guid IssueId)
+public sealed record GetIssueBlockersQuery(Guid IssueId, bool BlocksTarget = false)
     : IRequest<IReadOnlyList<IssueBlockerDto>>;
 
 public sealed class GetIssueBlockersHandler(
@@ -16,30 +16,14 @@ public sealed class GetIssueBlockersHandler(
         GetIssueBlockersQuery query,
         CancellationToken cancellationToken)
     {
-        var blockers = await repository.ListBlockersAsync(
-            query.IssueId,
-            cancellationToken);
-
-        var ids = blockers
-            .Select(blocker => blocker.BlockedById)
-            .Distinct()
-            .ToArray();
+        var edges = query.BlocksTarget
+            ? await repository.ListBlockedIssuesAsync(query.IssueId, cancellationToken)
+            : await repository.ListBlockersAsync(query.IssueId, cancellationToken);
+        var ids = edges.Select(b => query.BlocksTarget ? b.BlockId : b.BlockedById).Distinct().ToArray();
         var issues = await repository.ListByIdsAsync(
             ids,
             cancellationToken);
-        var byId = issues.ToDictionary(issue => issue.Id);
-
-        return blockers
-            .Where(blocker => byId.ContainsKey(blocker.BlockedById))
-            .Select(blocker =>
-            {
-                var issue = byId[blocker.BlockedById];
-                return new IssueBlockerDto(
-                    issue.Id,
-                    issue.SequenceId,
-                    issue.Name,
-                    issue.IsCompleted);
-            })
-            .ToArray();
+        return issues.Select(issue => new IssueBlockerDto(
+            issue.Id, issue.SequenceId, issue.Name, issue.IsCompleted)).ToArray();
     }
 }

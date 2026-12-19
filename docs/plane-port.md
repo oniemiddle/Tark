@@ -30,15 +30,15 @@
 | Workspace | `Workspace` + `ApplicationSettings.LastWorkspaceId` | 单机可多个工作区，无成员 |
 | Project | `Project`（Identifier、Emoji、Cover、Timezone、DefaultState、Estimate、ArchivedAt 等） | 创建时自动生成默认状态与 Task 类型 |
 | Issue / Work item | `Issue`（SequenceId、ParentId、State、Type、Priority、Dates、Description、Point、EstimatePoint、Draft、Archived） | 核心实体；Assignee 等团队成员字段不需要 |
-| Sub-issue | `Issue.ParentId` 自引用 + 子工作项用例 | 需补详情页/树形 UI |
+| Sub-issue | `Issue.ParentId` 自引用 + 子工作项用例 | 新建和编辑支持多级展示、选择已有项、新建与解除直属子项 |
 | State | `State`（Name、Slug、Color、Sequence、Group、IsTriage、IsDefault） | 分组：Backlog/Unstarted/Started/Completed/Cancelled/Triage |
 | Issue Type | `IssueType`（ProjectId、Name、IsActive、LogoPropsJson） | 已有 CRUD，UI 只读选择 |
 | Label | `Label`（WorkspaceId、可选 ProjectId、ParentId、Color、SortOrder） | 已有 CRUD，UI 仅选择 |
-| Cycle | `Cycle`（StartDate/EndDate、SortOrder）+ `CycleIssue` | 多对多关联；UI 单值 |
-| Module | `Module`（StartDate/TargetDate、Status、SortOrder）+ `ModuleIssue` + `ModuleLink` | 已有 CRUD，UI 基础 |
-| Estimate | `Estimate`（Type: Points/Categories/Time）+ `EstimatePoint` | 已有 CRUD，未接入 UI |
-| Issue Relation / Blocking | `IssueRelation`（Duplicate/RelatesTo/BlockedBy/StartBefore/FinishBefore/ImplementedBy）与 `IssueBlocker` | 已有用例，未接入 UI |
-| Issue Link | `IssueLink`（Title、Url） | 已有用例，未接入 UI |
+| Cycle | `Cycle`（StartDate/EndDate、SortOrder）+ `CycleIssue` | 多对多关联，编辑器可多选 |
+| Module | `Module`（StartDate/TargetDate、Status、SortOrder）+ `ModuleIssue` + `ModuleLink` | 已有 CRUD，编辑器可多选 |
+| Estimate | `Estimate`（Type: Points/Categories/Time）+ `EstimatePoint` | 编辑器可选已有估算点，设置页待做 |
+| Issue Relation / Blocking | `IssueRelation`（Duplicate/RelatesTo/BlockedBy/StartBefore/FinishBefore/ImplementedBy）与 `IssueBlocker` | 详情面板可添加、移除，阻塞关系有环路校验 |
+| Issue Link | `IssueLink`（Title、Url） | 支持网页链接和本地文件引用（包括 Markdown 页面） |
 | Module Link | `ModuleLink`（Title、Url） | 已有用例，未接入 UI |
 | Views（Spreadsheet/Kanban/Calendar/Gantt） | 仅临时列表/看板展示与客户端筛选 | 尚无“保存视图”领域模型 |
 | Pages | 侧栏占位 | 尚未建模 |

@@ -12,15 +12,18 @@
   <arc:Dialog Name="EditorDialog"
               ShowHeader="False"
               ShowCloseButton="False"
-              Title="{Binding CreateIssueLabel^}"
+              Title="{Binding EditorTitle^}"
               CloseOnOutsidePress="False"
               CloseOnEscape="{Binding !SaveCommand.IsRunning}"
               IsOpen="{Binding IssueEditorOpen, Mode=TwoWay}"
               Opened="OnOpened"
               Size="Large">
-    <Grid Name="Root"
+    <Grid Name="Root" Background="Transparent"
           RowDefinitions="Auto,*,Auto,Auto"
           IsEnabled="{Binding !SaveCommand.IsRunning}">
+      <Grid.KeyBindings>
+        <KeyBinding Gesture="Ctrl+Enter" Command="{Binding SaveCommand}" />
+      </Grid.KeyBindings>
       <Grid.Styles>
         <Style Selector="TextBox.editor">
           <Setter Property="Foreground"
@@ -57,11 +60,11 @@
         </Style>
         <Style Selector="Grid#Root">
           <Setter Property="Height"
-                  Value="394" />
+                  Value="460" />
         </Style>
         <Style Selector="Grid#Root.expanded">
           <Setter Property="Height"
-                  Value="496" />
+                  Value="540" />
         </Style>
         <Style Selector="Grid#Root:not(.expanded) :is(Control).wide, Grid#Root.expanded :is(Control).compact">
           <Setter Property="IsVisible"
@@ -169,6 +172,13 @@
                      FontSize="20"
                      FontWeight="SemiBold"
                      VerticalAlignment="Center" />
+          <arc:Button Variant="Ghost" Size="Small" IsVisible="{Binding ShowDetails}"
+                      Command="{Binding ShowDescriptionCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="ArrowLeft" Size="14" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Strings.Work_EditDescription^}" />
+            </StackPanel>
+          </arc:Button>
         </StackPanel>
         <arc:Button Grid.Column="1"
                     Classes="icon compact"
@@ -198,7 +208,11 @@
       <Grid Grid.Row="1"
             RowDefinitions="*,Auto"
             ColumnDefinitions="*,Auto">
-        <Grid RowDefinitions="Auto,Auto,*,Auto"
+        <Grid IsVisible="{Binding ShowDetails}">
+          <views:IssueDetailsPane Name="DetailPane" DataContext="{Binding Details}" />
+        </Grid>
+        <Grid IsVisible="{Binding !ShowDetails}"
+              RowDefinitions="Auto,Auto,*,Auto"
               RowSpacing="8">
           <StackPanel Orientation="Horizontal"
                       Spacing="5"
@@ -242,218 +256,280 @@
           <views:IssueDescriptionEditor Name="DescriptionBox"
                                         Grid.Row="2"
                                         Document="{Binding DescriptionDocument}" />
-          <Border Grid.Row="3"
-                  Classes="wide"
-                  CornerRadius="6"
-                  BorderThickness="1"
-                  Padding="3"
-                  HorizontalAlignment="Left"
-                  BorderBrush="{arc:ArcDesignTokenResource Border}">
-            <StackPanel Orientation="Horizontal"
-                        Spacing="2">
-              <arc:Button Classes="icon"
-                          Focusable="False"
-                          arc:Tooltip.Tip="{Binding Strings.Work_Bold^}"
-                          Click="Bold">
-                <lucide:LucideIcon Kind="Bold"
-                                   Size="15" />
-              </arc:Button>
-              <arc:Button Classes="icon"
-                          Focusable="False"
-                          arc:Tooltip.Tip="{Binding Strings.Work_List^}"
-                          Click="BulletList">
-                <lucide:LucideIcon Kind="List"
-                                   Size="16" />
-              </arc:Button>
-              <arc:Button Classes="icon"
-                          Focusable="False"
-                          arc:Tooltip.Tip="{Binding Strings.Work_Link^}"
-                          Click="EditLink">
-                <lucide:LucideIcon Kind="Link"
-                                   Size="15" />
-              </arc:Button>
-            </StackPanel>
-          </Border>
+          <WrapPanel Grid.Row="3" ItemSpacing="8" LineSpacing="4">
+            <Border Classes="wide"
+                    CornerRadius="6"
+                    BorderThickness="1"
+                    Padding="3"
+                    HorizontalAlignment="Left"
+                    BorderBrush="{arc:ArcDesignTokenResource Border}">
+              <StackPanel Orientation="Horizontal"
+                          Spacing="2">
+                <arc:Button Classes="icon"
+                            Focusable="False"
+                            arc:Tooltip.Tip="{Binding Strings.Work_Bold^}"
+                            Click="Bold">
+                  <lucide:LucideIcon Kind="Bold"
+                                     Size="15" />
+                </arc:Button>
+                <arc:Button Classes="icon"
+                            Focusable="False"
+                            arc:Tooltip.Tip="{Binding Strings.Work_List^}"
+                            Click="BulletList">
+                  <lucide:LucideIcon Kind="List"
+                                     Size="16" />
+                </arc:Button>
+                <arc:Button Classes="icon"
+                            Focusable="False"
+                            arc:Tooltip.Tip="{Binding Strings.Work_Link^}"
+                            Click="EditLink">
+                  <lucide:LucideIcon Kind="Link"
+                                     Size="15" />
+                </arc:Button>
+              </StackPanel>
+            </Border>
+            <Border CornerRadius="6" BorderThickness="1" Padding="3" VerticalAlignment="Center"
+                    BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                    IsEnabled="{Binding Details, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <StackPanel Orientation="Horizontal" Spacing="1">
+                <arc:Button Size="Small" Variant="Ghost" Padding="7,3"
+                            Command="{Binding OpenSectionCommand}" CommandParameter="children" IsVisible="{Binding Details?.AllowChildren}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <lucide:LucideIcon Kind="Network" Size="14" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Strings.Work_SubItems^}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Details?.ChildCount}" VerticalAlignment="Center"
+                               IsVisible="{Binding Details?.ChildCount, Converter={x:Static views:IssueEditor.HasCount}}"
+                               Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                  </StackPanel>
+                </arc:Button>
+                <arc:Button Size="Small" Variant="Ghost" Padding="7,3"
+                            Command="{Binding OpenSectionCommand}" CommandParameter="dependencies">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <lucide:LucideIcon Kind="GitBranch" Size="14" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Strings.Work_Dependencies^}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Details?.DependencyCount}" VerticalAlignment="Center"
+                               IsVisible="{Binding Details?.DependencyCount, Converter={x:Static views:IssueEditor.HasCount}}"
+                               Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                  </StackPanel>
+                </arc:Button>
+                <arc:Button Size="Small" Variant="Ghost" Padding="7,3"
+                            Command="{Binding OpenSectionCommand}" CommandParameter="relations">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <lucide:LucideIcon Kind="Share2" Size="14" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Strings.Work_Relations^}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Details?.RelationCount}" VerticalAlignment="Center"
+                               IsVisible="{Binding Details?.RelationCount, Converter={x:Static views:IssueEditor.HasCount}}"
+                               Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                  </StackPanel>
+                </arc:Button>
+                <arc:Button Size="Small" Variant="Ghost" Padding="7,3"
+                            Command="{Binding OpenSectionCommand}" CommandParameter="links">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <lucide:LucideIcon Kind="Link" Size="14" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Strings.Work_Links^}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Details?.Links.Count}" VerticalAlignment="Center"
+                               IsVisible="{Binding Details?.Links.Count, Converter={x:Static views:IssueEditor.HasCount}}"
+                               Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                  </StackPanel>
+                </arc:Button>
+              </StackPanel>
+            </Border>
+          </WrapPanel>
         </Grid>
 
         <Border Name="Properties"
                 CornerRadius="10">
-          <StackPanel Name="Fields"
-                      Spacing="8">
-            <Grid Classes="wide"
-                  ColumnDefinitions="*,Auto"
-                  Height="28">
-              <TextBlock Text="{Binding Strings.Work_Properties^}"
-                         FontSize="14"
-                         FontWeight="SemiBold"
-                         VerticalAlignment="Center" />
-              <arc:Button Grid.Column="1"
-                          Classes="icon"
-                          Click="ToggleLayout"
-                          arc:Tooltip.Tip="{Binding Strings.Work_Shrink^}">
-                <lucide:LucideIcon Kind="ChevronDown"
-                                   Size="14" />
-              </arc:Button>
-            </Grid>
-            <Grid Name="StateField"
-                  ColumnDefinitions="Auto,*,Auto">
-              <StackPanel Classes="wide caption">
-                <lucide:LucideIcon Kind="CircleDot"
-                                   Size="15"
-                                   VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Strings.Work_State^}" />
-              </StackPanel>
-              <arc:Select Grid.Column="1"
-                          Name="StatePicker"
-                          ItemsSource="{Binding AvailableStates}"
-                          DisplayMemberBinding="{Binding Name, DataType=q:WorkflowState}"
-                          SelectedValue="{Binding SelectedState, Mode=TwoWay}"
-                          AutomationProperties.Name="{Binding Strings.Work_State^}" />
-            </Grid>
-            <Grid Name="PriorityField"
-                  ColumnDefinitions="Auto,*,Auto">
-              <StackPanel Classes="wide caption">
-                <lucide:LucideIcon Kind="ChartNoAxesColumnIncreasing"
-                                   Size="15"
-                                   VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Strings.Work_Priority^}" />
-              </StackPanel>
-              <arc:Select Grid.Column="1"
-                          SelectedValue="{Binding Priority, Mode=TwoWay}"
-                          AutomationProperties.Name="{Binding Strings.Work_Priority^}">
-                <arc:SelectItem Content="{Binding Strings.Work_Urgent^}"
-                                Value="{x:Static enums:IssuePriority.Urgent}" />
-                <arc:SelectItem Content="{Binding Strings.Work_High^}"
-                                Value="{x:Static enums:IssuePriority.High}" />
-                <arc:SelectItem Content="{Binding Strings.Work_Medium^}"
-                                Value="{x:Static enums:IssuePriority.Medium}" />
-                <arc:SelectItem Content="{Binding Strings.Work_Low^}"
-                                Value="{x:Static enums:IssuePriority.Low}" />
-                <arc:SelectItem Content="{Binding Strings.Work_None^}"
-                                Value="{x:Static enums:IssuePriority.None}" />
-              </arc:Select>
-            </Grid>
-            <Grid Name="StartField"
-                  ColumnDefinitions="Auto,*,Auto">
-              <StackPanel Classes="wide caption">
-                <lucide:LucideIcon Kind="CalendarClock"
-                                   Size="15"
-                                   VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Strings.Work_Start^}" />
-              </StackPanel>
-              <arc:DatePicker Grid.Column="1"
-                              Name="StartPicker"
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Name="Fields"
+                        Spacing="8">
+              <Grid Classes="wide"
+                    ColumnDefinitions="*,Auto"
+                    Height="28">
+                <TextBlock Text="{Binding Strings.Work_Properties^}"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+                <arc:Button Grid.Column="1"
+                            Classes="icon"
+                            Click="ToggleLayout"
+                            arc:Tooltip.Tip="{Binding Strings.Work_Shrink^}">
+                  <lucide:LucideIcon Kind="ChevronDown"
+                                     Size="14" />
+                </arc:Button>
+              </Grid>
+              <Grid Name="StateField"
+                    ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Classes="wide caption">
+                  <lucide:LucideIcon Kind="CircleDot"
+                                     Size="15"
+                                     VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Strings.Work_State^}" />
+                </StackPanel>
+                <arc:Select Grid.Column="1"
+                            Name="StatePicker"
+                            ItemsSource="{Binding AvailableStates}"
+                            DisplayMemberBinding="{Binding Name, DataType=q:WorkflowState}"
+                            SelectedValue="{Binding SelectedState, Mode=TwoWay}"
+                            AutomationProperties.Name="{Binding Strings.Work_State^}" />
+              </Grid>
+              <Grid Name="PriorityField"
+                    ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Classes="wide caption">
+                  <lucide:LucideIcon Kind="ChartNoAxesColumnIncreasing"
+                                     Size="15"
+                                     VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Strings.Work_Priority^}" />
+                </StackPanel>
+                <arc:Select Grid.Column="1"
+                            SelectedValue="{Binding Priority, Mode=TwoWay}"
+                            AutomationProperties.Name="{Binding Strings.Work_Priority^}">
+                  <arc:SelectItem Content="{Binding Strings.Work_Urgent^}"
+                                  Value="{x:Static enums:IssuePriority.Urgent}" />
+                  <arc:SelectItem Content="{Binding Strings.Work_High^}"
+                                  Value="{x:Static enums:IssuePriority.High}" />
+                  <arc:SelectItem Content="{Binding Strings.Work_Medium^}"
+                                  Value="{x:Static enums:IssuePriority.Medium}" />
+                  <arc:SelectItem Content="{Binding Strings.Work_Low^}"
+                                  Value="{x:Static enums:IssuePriority.Low}" />
+                  <arc:SelectItem Content="{Binding Strings.Work_None^}"
+                                  Value="{x:Static enums:IssuePriority.None}" />
+                </arc:Select>
+              </Grid>
+              <Grid Name="StartField"
+                    ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Classes="wide caption">
+                  <lucide:LucideIcon Kind="CalendarClock"
+                                     Size="15"
+                                     VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Strings.Work_Start^}" />
+                </StackPanel>
+                <arc:DatePicker Grid.Column="1"
+                                Name="StartPicker"
+                                Size="Small"
+                                DisplayFormat="yyyy-MM-dd"
+                                Placeholder="{Binding Strings.Work_Start^}"
+                                Text="{Binding Start, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                AutomationProperties.Name="{Binding Strings.Work_Start^}" />
+              </Grid>
+              <Grid Name="DueField"
+                    ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Classes="wide caption">
+                  <lucide:LucideIcon Kind="CalendarCheck"
+                                     Size="15"
+                                     VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Strings.Work_Due^}" />
+                </StackPanel>
+                <arc:DatePicker Grid.Column="1"
+                                Name="DuePicker"
+                                Size="Small"
+                                DisplayFormat="yyyy-MM-dd"
+                                Placeholder="{Binding Strings.Work_Due^}"
+                                Text="{Binding Due, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                AutomationProperties.Name="{Binding Strings.Work_Due^}" />
+              </Grid>
+              <Grid Name="LabelsField"
+                    ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Classes="wide caption">
+                  <lucide:LucideIcon Kind="Tag"
+                                     Size="15"
+                                     VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Strings.Work_Labels^}" />
+                </StackPanel>
+                <arc:MultiSelect Grid.Column="1"
+                                 Size="Small"
+                                 ItemsSource="{Binding Options.Labels}"
+                                 SelectedItems="{Binding SelectedLabels, Mode=OneWay}"
+                                 DisplayMemberBinding="{Binding Name, DataType=dto:LabelDto}"
+                                 MaxVisibleChips="1"
+                                 IsSearchable="True"
+                                 Placeholder="{Binding Strings.Work_Labels^}"
+                                 AutomationProperties.Name="{Binding Strings.Work_Labels^}"
+                                 MenuMinWidth="200" />
+              </Grid>
+              <Grid Name="ParentField"
+                    Classes="wide"
+                    ColumnDefinitions="Auto,*">
+                <StackPanel Classes="wide caption">
+                  <lucide:LucideIcon Kind="Network"
+                                     Size="15"
+                                     VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Strings.Work_Parent^}" />
+                </StackPanel>
+                <arc:Combobox Grid.Column="1"
                               Size="Small"
-                              DisplayFormat="yyyy-MM-dd"
-                              Placeholder="{Binding Strings.Work_Start^}"
-                              Text="{Binding Start, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                              AutomationProperties.Name="{Binding Strings.Work_Start^}" />
-            </Grid>
-            <Grid Name="DueField"
-                  ColumnDefinitions="Auto,*,Auto">
-              <StackPanel Classes="wide caption">
-                <lucide:LucideIcon Kind="CalendarCheck"
-                                   Size="15"
-                                   VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Strings.Work_Due^}" />
-              </StackPanel>
-              <arc:DatePicker Grid.Column="1"
-                              Name="DuePicker"
-                              Size="Small"
-                              DisplayFormat="yyyy-MM-dd"
-                              Placeholder="{Binding Strings.Work_Due^}"
-                              Text="{Binding Due, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                              AutomationProperties.Name="{Binding Strings.Work_Due^}" />
-            </Grid>
-            <Grid Name="LabelsField"
-                  ColumnDefinitions="Auto,*,Auto">
-              <StackPanel Classes="wide caption">
-                <lucide:LucideIcon Kind="Tag"
-                                   Size="15"
-                                   VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Strings.Work_Labels^}" />
-              </StackPanel>
-              <arc:MultiSelect Grid.Column="1"
-                               Size="Small"
-                               ItemsSource="{Binding Options.Labels}"
-                               SelectedItems="{Binding SelectedLabels, Mode=OneWay}"
-                               DisplayMemberBinding="{Binding Name, DataType=dto:LabelDto}"
-                               MaxVisibleChips="1"
-                               IsSearchable="True"
-                               Placeholder="{Binding Strings.Work_Labels^}"
-                               AutomationProperties.Name="{Binding Strings.Work_Labels^}"
-                               MenuMinWidth="200" />
-            </Grid>
-            <Grid Name="ParentField"
-                  Classes="wide"
-                  ColumnDefinitions="Auto,*">
-              <StackPanel Classes="wide caption">
-                <lucide:LucideIcon Kind="Network"
-                                   Size="15"
-                                   VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Strings.Work_Parent^}" />
-              </StackPanel>
-              <arc:Combobox Grid.Column="1"
-                            Size="Small"
-                            Variant="Ghost"
-                            ItemsSource="{Binding Parents}"
-                            DisplayMemberBinding="{Binding ParentLabel, DataType=vm:WorkRow}"
-                            SelectedValue="{Binding ParentItem, Mode=TwoWay}"
-                            Placeholder="{Binding Strings.Work_AddParent^}"
-                            AutomationProperties.Name="{Binding Strings.Work_Parent^}"
-                            MenuMinWidth="240" />
-            </Grid>
-            <Grid Name="CycleField"
-                  Classes="wide"
-                  ColumnDefinitions="Auto,*">
-              <StackPanel Classes="wide caption">
-                <lucide:LucideIcon Kind="CircleDashed"
-                                   Size="15"
-                                   VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Strings.Work_Cycle^}" />
-              </StackPanel>
-              <arc:Combobox Grid.Column="1"
-                            Size="Small"
-                            Variant="Ghost"
-                            ItemsSource="{Binding Options.Cycles}"
-                            DisplayMemberBinding="{Binding Name, DataType=dto:CycleDto}"
-                            SelectedValue="{Binding SelectedCycle, Mode=TwoWay}"
-                            Placeholder="{Binding Strings.Work_AddCycle^}"
-                            AutomationProperties.Name="{Binding Strings.Work_Cycle^}"
-                            MenuMinWidth="240" />
-            </Grid>
-            <Grid Name="ModuleField"
-                  Classes="wide"
-                  ColumnDefinitions="Auto,*">
-              <StackPanel Classes="wide caption">
-                <lucide:LucideIcon Kind="Boxes"
-                                   Size="15"
-                                   VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Strings.Work_Module^}" />
-              </StackPanel>
-              <arc:Combobox Grid.Column="1"
-                            Size="Small"
-                            Variant="Ghost"
-                            ItemsSource="{Binding Options.Modules}"
-                            DisplayMemberBinding="{Binding Name, DataType=dto:ModuleDto}"
-                            SelectedValue="{Binding SelectedModule, Mode=TwoWay}"
-                            Placeholder="{Binding Strings.Work_AddModule^}"
-                            AutomationProperties.Name="{Binding Strings.Work_Module^}"
-                            MenuMinWidth="240" />
-            </Grid>
-            <arc:Button Classes="compact"
-                        Click="ToggleLayout"
-                        Size="Small"
-                        Variant="Secondary"
-                        arc:Tooltip.Tip="{Binding Strings.Work_MoreProperties^}">
-              <lucide:LucideIcon Kind="Ellipsis"
-                                 Size="16" />
-            </arc:Button>
-          </StackPanel>
+                              Variant="Ghost"
+                              ItemsSource="{Binding Parents}"
+                              DisplayMemberBinding="{Binding ParentLabel, DataType=vm:WorkRow}"
+                              SelectedValue="{Binding ParentItem, Mode=TwoWay}"
+                              Placeholder="{Binding Strings.Work_AddParent^}"
+                              AutomationProperties.Name="{Binding Strings.Work_Parent^}"
+                              MenuMinWidth="240" />
+              </Grid>
+              <Grid Name="CycleField"
+                    Classes="wide"
+                    ColumnDefinitions="Auto,*">
+                <StackPanel Classes="wide caption">
+                  <lucide:LucideIcon Kind="CircleDashed"
+                                     Size="15"
+                                     VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Strings.Work_Cycle^}" />
+                </StackPanel>
+                <arc:MultiSelect Grid.Column="1"
+                                 Size="Small"
+                                 ItemsSource="{Binding Options.Cycles}"
+                                 DisplayMemberBinding="{Binding Name, DataType=dto:CycleDto}"
+                                 SelectedItems="{Binding SelectedCycles, Mode=OneWay}"
+                                 MaxVisibleChips="1"
+                                 IsSearchable="True"
+                                 Placeholder="{Binding Strings.Work_AddCycle^}"
+                                 AutomationProperties.Name="{Binding Strings.Work_Cycle^}"
+                                 MenuMinWidth="240" />
+              </Grid>
+              <Grid Name="ModuleField"
+                    Classes="wide"
+                    ColumnDefinitions="Auto,*">
+                <StackPanel Classes="wide caption">
+                  <lucide:LucideIcon Kind="Boxes"
+                                     Size="15"
+                                     VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Strings.Work_Module^}" />
+                </StackPanel>
+                <arc:MultiSelect Grid.Column="1"
+                                 Size="Small"
+                                 ItemsSource="{Binding Options.Modules}"
+                                 DisplayMemberBinding="{Binding Name, DataType=dto:ModuleDto}"
+                                 SelectedItems="{Binding SelectedModules, Mode=OneWay}"
+                                 MaxVisibleChips="1"
+                                 IsSearchable="True"
+                                 Placeholder="{Binding Strings.Work_AddModule^}"
+                                 AutomationProperties.Name="{Binding Strings.Work_Module^}"
+                                 MenuMinWidth="240" />
+              </Grid>
+              <Grid Classes="wide" ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Classes="wide caption">
+                  <lucide:LucideIcon Kind="Gauge" Size="15" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Strings.Work_Estimate^}" />
+                </StackPanel>
+                <arc:Select Grid.Column="1"
+                            ItemsSource="{Binding Options.Estimates}"
+                            DisplayMemberBinding="{Binding Label, DataType=q:EstimateChoice}"
+                            SelectedValue="{Binding SelectedEstimate, Mode=TwoWay}"
+                            Placeholder="{Binding Strings.Work_None^}"
+                            AutomationProperties.Name="{Binding Strings.Work_Estimate^}" />
+                <arc:Button Grid.Column="2" Classes="icon"
+                            Command="{Binding ClearEstimateCommand}"
+                            IsVisible="{Binding SelectedEstimate, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            arc:Tooltip.Tip="{Binding Strings.Work_ClearEstimate^}">
+                  <lucide:LucideIcon Kind="X" Size="14" />
+                </arc:Button>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
         </Border>
       </Grid>
 
       <StackPanel Grid.Row="2">
+        <ProgressBar IsVisible="{Binding LoadOptionsCommand.IsRunning}" IsIndeterminate="True" Height="3" />
         <StackPanel Orientation="Horizontal"
                     Spacing="8"
                     IsVisible="{Binding OptionsFailed}">
@@ -487,18 +563,23 @@
             <arc:Button Variant="Secondary"
                         Content="{Binding Strings.Work_Publish^}"
                         IsVisible="{Binding EditingDraft}"
+                        IsEnabled="{Binding !LoadOptionsCommand.IsRunning}"
                         Command="{Binding SaveCommand}"
                         CommandParameter="{x:True}" />
             <arc:Button Variant="Secondary"
                         Content="{Binding Strings.Work_Cancel^}"
                         arc:Dialog.Result="{x:False}" />
             <arc:Button Name="CreateItem"
+                        arc:Tooltip.Tip="{Binding Strings.Work_SaveShortcut^}"
                         Content="{Binding CreateIssueLabel^}"
                         IsVisible="{Binding CreatingIssue}"
+                        IsEnabled="{Binding !LoadOptionsCommand.IsRunning}"
                         Command="{Binding SaveCommand}" />
             <arc:Button Name="SaveItem"
+                        arc:Tooltip.Tip="{Binding Strings.Work_SaveShortcut^}"
                         Content="{Binding Strings.Work_Save^}"
                         IsVisible="{Binding EditingExistingIssue}"
+                        IsEnabled="{Binding !LoadOptionsCommand.IsRunning}"
                         Command="{Binding SaveCommand}" />
           </StackPanel>
         </Grid>

@@ -106,6 +106,10 @@ public sealed class IssueRepository(AppDbContext context)
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<IssueBlocker>> ListBlockedIssuesAsync(
+        Guid blockerId, CancellationToken cancellationToken = default) =>
+        await Context.IssueBlockers.Where(b => b.BlockedById == blockerId).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<IssueBlocker>> ListBlockersAsync(
         Guid issueId,
         CancellationToken cancellationToken = default)

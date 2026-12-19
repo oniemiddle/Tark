@@ -2,6 +2,9 @@
   <Folder Name="/Apps/" >
     <Project Path="src/Tark.Desktop/Tark.Desktop.csproj" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="test/Tark.Tests/Tark.Tests.csproj" />
+  </Folder>
   <Folder Name="/Build/">
     <Project Path="src/Tark.SourceGenerators/Tark.SourceGenerators.csproj" />
   </Folder>
